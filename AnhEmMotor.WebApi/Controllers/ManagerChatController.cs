@@ -1,0 +1,97 @@
+using Application.ApiContracts.ManagerChat.Requests;
+using Application.Features.ManagerChat.Commands.CreateChatFeedback;
+using Application.Features.ManagerChat.Commands.CreateManagerChatSession;
+using Application.Features.ManagerChat.Commands.DeleteManagerChatSession;
+using Application.Features.ManagerChat.Commands.UpdateManagerChatSession;
+using Application.Features.ManagerChat.Queries.GetActiveChatRun;
+using Application.Features.ManagerChat.Queries.GetChatToolCatalog;
+using Application.Features.ManagerChat.Queries.GetManagerChatSessionHistory;
+using Application.Features.ManagerChat.Queries.GetManagerChatSessions;
+using Asp.Versioning;
+using MediatR;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Swashbuckle.AspNetCore.Annotations;
+using WebAPI.Controllers.Base;
+
+namespace WebAPI.Controllers.V1;
+
+[ApiVersion("1.0")]
+[Route("[controller]/[action]")]
+[Authorize]
+public class ManagerChatController(ISender sender) : ApiController
+{
+    [HttpGet]
+    public async Task<IActionResult> GetSessions(CancellationToken cancellationToken)
+    {
+        var query = new GetManagerChatSessionsQuery();
+        var result = await sender.Send(query, cancellationToken);
+        return HandleResult(result);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> CreateSession(
+        [FromBody] CreateManagerChatSessionRequest request,
+        CancellationToken cancellationToken)
+    {
+        var command = new CreateManagerChatSessionCommand(request.Title, request.InitialMessage);
+        var result = await sender.Send(command, cancellationToken);
+        return HandleResult(result);
+    }
+
+    [HttpDelete]
+    public async Task<IActionResult> DeleteSession(Guid id, CancellationToken cancellationToken)
+    {
+        var command = new DeleteManagerChatSessionCommand(id);
+        var result = await sender.Send(command, cancellationToken);
+        return HandleResult(result);
+    }
+
+    [HttpPut]
+    public async Task<IActionResult> UpdateSession(
+        Guid id,
+        [FromBody] UpdateManagerChatSessionRequest request,
+        CancellationToken cancellationToken)
+    {
+        var command = new UpdateManagerChatSessionCommand(id, request.Title);
+        var result = await sender.Send(command, cancellationToken);
+        return HandleResult(result);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetSessionHistory(Guid id, CancellationToken cancellationToken)
+    {
+        var query = new GetManagerChatSessionHistoryQuery(id);
+        var result = await sender.Send(query, cancellationToken);
+        return HandleResult(result);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetActiveRun(Guid id, CancellationToken cancellationToken)
+    {
+        var query = new GetActiveChatRunQuery(id);
+        var result = await sender.Send(query, cancellationToken);
+        return HandleResult(result);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> CreateFeedback(
+        Guid runId,
+        [FromBody] CreateChatFeedbackRequest request,
+        CancellationToken cancellationToken)
+    {
+        var command = new CreateChatFeedbackCommand(runId, request.Comment);
+        var result = await sender.Send(command, cancellationToken);
+        return HandleResult(result);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetToolCatalog(CancellationToken cancellationToken)
+    {
+        var query = new GetChatToolCatalogQuery();
+        var result = await sender.Send(query, cancellationToken);
+        return HandleResult(result);
+    }
+
+                    }
+

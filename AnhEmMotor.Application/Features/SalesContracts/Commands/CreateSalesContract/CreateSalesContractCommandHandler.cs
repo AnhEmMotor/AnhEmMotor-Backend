@@ -43,7 +43,7 @@ public class CreateSalesContractCommandHandler(
         entity.InvoiceId = invoice.Id;
         entity.ContractNumber = contractNumber;
         entity.Status = SalesContractStatus.Draft;
-        entity.CustomerId = invoice.UserId; // This might be empty, but we can set it
+        entity.CustomerId = invoice.UserId;
         entity.CustomerFullName = invoice.CustomerName;
         entity.CustomerCCCD = invoice.CustomerIdCard;
         entity.CustomerAddress = invoice.CustomerAddress;
@@ -59,7 +59,7 @@ public class CreateSalesContractCommandHandler(
         entity.FrameNumber = invoice.ChassisNo;
         entity.EngineNumber = invoice.EngineNo;
         
-        entity.ActualSalePrice = invoice.VehiclePrice; // Or invoice.TotalAmount depending on logic
+        entity.ActualSalePrice = invoice.VehiclePrice;
         var depositPercent = invoice.DepositPercentage ?? 100;
         entity.DepositAmount = (invoice.TotalAmount * depositPercent) / 100;
         entity.RemainingAmount = invoice.TotalAmount - entity.DepositAmount;

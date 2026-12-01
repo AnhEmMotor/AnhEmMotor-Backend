@@ -12,7 +12,7 @@ using System;
 
 namespace WebAPI.Controllers;
 
-[Route("api/shipping-webhook")]
+[Route("[controller]/[action]")]
 [ApiController]
 public class ShippingWebhookController(
     ISender sender,
@@ -20,20 +20,18 @@ public class ShippingWebhookController(
     IShipmentUpdateRepository shipmentUpdateRepository,
     IUnitOfWork unitOfWork) : ControllerBase
 {
-    [HttpPost("ghn")]
+    [HttpPost]
     public async Task<IActionResult> HandleGhnWebhook([FromBody] GhnWebhookRequest request)
     {
         int outputIdInt = 0;
         int returnRequestIdInt = 0;
         bool isReturnOrder = false;
 
-        // 1. Phân tích từ ClientOrderCode
         if (!string.IsNullOrEmpty(request.ClientOrderCode))
         {
             var parts = request.ClientOrderCode.Split('-');
             if (parts.Length >= 4 && string.Equals(parts[1], "RETURN", StringComparison.OrdinalIgnoreCase))
             {
-                // Format: GHN-RETURN-{outputId}-{returnRequestId}-{timestamp}
                 isReturnOrder = true;
                 int.TryParse(parts[2], out outputIdInt);
                 int.TryParse(parts[3], out returnRequestIdInt);
@@ -45,12 +43,10 @@ public class ShippingWebhookController(
             }
             else if (parts.Length >= 2)
             {
-                // Format: GHN-{outputId}-{timestamp}
                 int.TryParse(parts[1], out outputIdInt);
             }
         }
 
-        // 2. Tra cứu Shipment theo TrackingNumber (OrderCode) nếu chưa lấy được outputId
         Domain.Entities.Logistics.Shipment? shipment = null;
         if (!string.IsNullOrEmpty(request.OrderCode))
         {
@@ -85,8 +81,6 @@ public class ShippingWebhookController(
 
         if (isReturnOrder)
         {
-            // Đối với đơn thu hồi hàng hoàn về kho:
-            // "delivered" / "returned" / "return": Shipper GHN đã giao hàng hoàn về đến Kho/Showroom
             if (lowerStatus == "delivered" || lowerStatus == "returned" || lowerStatus == "return")
             {
                 newStatus = OrderStatus.Refunded;
@@ -97,7 +91,6 @@ public class ShippingWebhookController(
                     shipmentUpdateRepository.Update(shipment);
                     await unitOfWork.SaveChangesAsync();
                 }
-                // Tự động duyệt phiếu nhập kho và cộng tồn kho tức thì
                 await sender.Send(new ProcessReturnArrivalCommand
                 {
                     OutputId = outputIdInt,
@@ -116,7 +109,6 @@ public class ShippingWebhookController(
         }
         else
         {
-            // Đối với đơn xuất bán giao hàng đến khách:
             if (lowerStatus == "delivered")
             {
                 newStatus = OrderStatus.Completed;

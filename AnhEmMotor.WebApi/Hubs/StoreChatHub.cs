@@ -11,20 +11,12 @@ using System.Threading.RateLimiting;
 
 namespace WebAPI.Hubs;
 
-/// <summary>
-/// Hub chat công khai cho khách vãng lai trên Store — cho phép anonymous (khác ManagerChatHub), định tuyến theo group-
-/// theo-sessionId vì kết nối vô danh không có Context.UserIdentifier. Các method dành riêng cho nhân viên (Stage 06) tự
-/// gắn [HasPermission] ở method vì class không thể để [Authorize].
-/// </summary>
 public class StoreChatHub(
     ISender sender,
     IStoreChatReadRepository storeChatReadRepository,
     PartitionedRateLimiter<string> messageRateLimiter,
     ILogger<StoreChatHub> logger) : Hub
 {
-    /// <summary>
-    /// Group nhận thông báo phiên đổi trạng thái — trang quản trị Stage 06 join group này.
-    /// </summary>
     public const string StaffGroupName = "store-chat-staff";
 
     public async Task JoinSession(Guid sessionId)
@@ -32,19 +24,12 @@ public class StoreChatHub(
         await Groups.AddToGroupAsync(Context.ConnectionId, sessionId.ToString());
     }
 
-    /// <summary>
-    /// Nhân viên trang quản trị join để nhận SessionUpdated realtime (Stage 06 mục 6.4).
-    /// </summary>
     [HasPermission(Permissions.Marketing.StoreChatManagement.View)]
     public async Task JoinStaffGroup()
     {
         await Groups.AddToGroupAsync(Context.ConnectionId, StaffGroupName);
     }
 
-    /// <summary>
-    /// Nhân viên gửi tin nhắn trực tiếp cho khách — tự nhận phiên (Ai/Waiting -> Human) ngay tại đây, không cần bước
-    /// "Nhận" riêng nữa; chặn nếu phiên đang do nhân viên khác phụ trách.
-    /// </summary>
     [HasPermission(Permissions.Marketing.StoreChatManagement.Claim)]
     public async Task SendStaffMessage(Guid sessionId, string content, string? cardsJson = null)
     {
@@ -116,7 +101,4 @@ public class StoreChatHub(
     }
 }
 
-/// <summary>
-/// Payload thống nhất cho event "ModeChanged" — StaffName null khi không phải Human.
-/// </summary>
 public record StoreChatModeChangedPayload(string Mode, string? StaffName);

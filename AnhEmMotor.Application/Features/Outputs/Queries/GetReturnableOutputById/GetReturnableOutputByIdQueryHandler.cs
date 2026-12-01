@@ -11,10 +11,6 @@ using System.Linq;
 
 namespace Application.Features.Outputs.Queries.GetReturnableOutputById;
 
-/// <summary>
-/// Handler xử lý query lấy chi tiết đơn hàng cho việc hoàn trả hàng,
-/// chỉ giữ lại những sản phẩm không phải là xe máy (không quản lý theo số VIN) và chưa được gán mã VIN.
-/// </summary>
 public class GetReturnableOutputByIdQueryHandler(
     IOutputReadRepository repository,
     ISettingRepository settingRepository) : IRequestHandler<GetReturnableOutputByIdQuery, Result<OrderDetailResponse>>
@@ -29,9 +25,6 @@ public class GetReturnableOutputByIdQueryHandler(
             return Error.NotFound($"Output with Id {request.Id} not found.", nameof(request.Id));
         }
 
-        // Lọc các sản phẩm đủ điều kiện hoàn hàng:
-        // 1. Không phải là xe máy (ManagementType != "vin_number")
-        // 2. Chưa gán mã VIN (Vehicles rỗng hoặc không có xe nào được gán)
         var returnableInfos = output.OutputInfos
             .Where(oi => oi.DeletedAt == null &&
                          (oi.ProductVariant == null ||

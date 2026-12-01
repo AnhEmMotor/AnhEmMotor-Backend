@@ -7,10 +7,6 @@ using MediatR;
 
 namespace Application.Features.ChatTools.Commands.CreatePurchaseRequestForChat;
 
-/// <summary>
-/// Không viết lại logic tạo PR — tái sử dụng <see cref="CreatePurchaseRequestCommand" /> qua ISender (cùng validation,
-/// audit log, unit of work như API thường).
-/// </summary>
 public class CreatePurchaseRequestForChatCommandHandler(ISender sender, IServerDateProvider dateProvider) : IRequestHandler<CreatePurchaseRequestForChatCommand, Result<ChatToolEnvelope<ChatCreatePurchaseRequestResultDto>>>
 {
     public async Task<Result<ChatToolEnvelope<ChatCreatePurchaseRequestResultDto>>> Handle(

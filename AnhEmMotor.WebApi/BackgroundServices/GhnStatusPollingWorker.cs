@@ -66,7 +66,6 @@ public class GhnStatusPollingWorker : BackgroundService
 
             if (isReturn)
             {
-                // Khi đơn thu hồi/hoàn hàng được GHN giao thành công về kho (delivered/returned)
                 if (ghnStatus == "delivered" || ghnStatus == "returned" || ghnStatus == "return")
                 {
                     newStatus = OrderStatus.Refunded;
@@ -96,7 +95,6 @@ public class GhnStatusPollingWorker : BackgroundService
             }
             else
             {
-                // Khi đơn xuất bán giao cho khách
                 if (ghnStatus == "delivered")
                 {
                     newStatus = OrderStatus.Completed;

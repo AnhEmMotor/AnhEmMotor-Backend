@@ -99,7 +99,6 @@ public class ProcessReturnArrivalCommandHandler(
                     receiptInsertRepository.Add(receipt);
                 }
 
-                // Ghi nhận vào sổ kho Ledger và cập nhật tồn kho OnHand
                 foreach (var item in returnRequest.Items)
                 {
                     var matchingInfo = output?.OutputInfos.FirstOrDefault(oi =>

@@ -80,21 +80,13 @@ using WebAPI.Controllers.Base;
 
 namespace WebAPI.Controllers;
 
-/// <summary>
-/// Các tool đọc dữ liệu thật (sản phẩm, tồn kho, đơn hàng, doanh thu) cho AI sidecar gọi trong luồng tool-calling. Mỗi
-/// action tự kiểm tra permission độc lập với những gì sidecar/prompt tuyên bố.
-/// </summary>
-[Route("internal/chat/tools")]
+[Route("[controller]/[action]")]
 [Authorize]
 [Attributes.LocalhostOnly]
 [DisableRateLimiting]
 public class InternalChatToolsController(ISender sender, IChatToolCatalogProvider catalogProvider) : ApiController
 {
-    /// <summary>
-    /// Kiểm kê tool đang active + build id, dùng để sidecar tự đối chiếu hợp đồng lúc khởi động (Stage 17.5).
-    /// AllowAnonymous vì sidecar gọi lúc chưa có phiên user nào — LocalhostOnly là hàng rào thật.
-    /// </summary>
-    [HttpGet("manifest")]
+    [HttpGet]
     [AllowAnonymous]
     public IActionResult GetManifest()
     {
@@ -103,7 +95,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return Ok(new { tools, buildId });
     }
 
-    [HttpPost("products/search")]
+    [HttpPost]
     [HasPermission(Permissions.Order.ProductManagement.View)]
     public async Task<IActionResult> SearchProducts(
         [FromBody] SearchProductsForChatRequest request,
@@ -116,7 +108,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("products/stock")]
+    [HttpPost]
     [HasPermission(Permissions.Warehouse.ProductManagement.View)]
     public async Task<IActionResult> GetProductStock(
         [FromBody] GetProductStockForChatRequest request,
@@ -129,7 +121,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("products/low-stock")]
+    [HttpPost]
     [HasPermission(Permissions.Warehouse.ProductManagement.View)]
     public async Task<IActionResult> GetLowStockProducts(
         [FromBody] GetLowStockProductsForChatRequest request,
@@ -140,7 +132,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("orders/status")]
+    [HttpPost]
     [HasPermission(Permissions.Order.OrderManagement.View)]
     public async Task<IActionResult> GetOrderStatus(
         [FromBody] GetOrderStatusForChatRequest request,
@@ -151,7 +143,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("analytics/sales")]
+    [HttpPost]
     [HasPermission(Permissions.Admin.DashboardManagement.View)]
     public async Task<IActionResult> GetSalesSummary(
         [FromBody] GetSalesSummaryForChatRequest request,
@@ -169,7 +161,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("analytics/top-selling")]
+    [HttpPost]
     [HasPermission(Permissions.Admin.DashboardManagement.View)]
     public async Task<IActionResult> GetTopSelling(
         [FromBody] GetTopSellingForChatRequest request,
@@ -187,7 +179,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("analytics/ga4-traffic")]
+    [HttpPost]
     [HasPermission(Permissions.Admin.DashboardManagement.View)]
     public async Task<IActionResult> GetGa4Traffic(
         [FromBody] GetGa4TrafficForChatRequest request,
@@ -206,7 +198,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("products/detail")]
+    [HttpPost]
     [HasPermission(Permissions.Order.ProductManagement.View)]
     public async Task<IActionResult> GetProductDetail(
         [FromBody] GetProductDetailForChatRequest request,
@@ -219,7 +211,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("inventory/report")]
+    [HttpPost]
     [HasPermission(Permissions.Warehouse.InventoryReportManagement.View)]
     public async Task<IActionResult> GetInventoryReport(
         [FromBody] GetInventoryReportForChatRequest request,
@@ -238,7 +230,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("orders/list")]
+    [HttpPost]
     [HasPermission(Permissions.Order.OrderManagement.View)]
     public async Task<IActionResult> ListOrders(
         [FromBody] ListOrdersForChatRequest request,
@@ -257,7 +249,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("orders/statistics")]
+    [HttpPost]
     [HasPermission(Permissions.Order.OrderManagement.View)]
     public async Task<IActionResult> GetOrderStatistics(
         [FromBody] GetOrderStatisticsForChatRequest request,
@@ -270,7 +262,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("customers/profile")]
+    [HttpPost]
     [HasPermission(Permissions.Order.CustomerManagement.View)]
     public async Task<IActionResult> GetCustomerProfile(
         [FromBody] GetCustomerProfileForChatRequest request,
@@ -283,7 +275,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("customers/search")]
+    [HttpPost]
     [HasPermission(Permissions.Order.CustomerManagement.View)]
     public async Task<IActionResult> SearchCustomers(
         [FromBody] SearchCustomersForChatRequest request,
@@ -296,7 +288,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("repair-orders/list")]
+    [HttpPost]
     [HasPermission(Permissions.Factory.RepairOrderManagement.View)]
     public async Task<IActionResult> ListRepairOrders(
         [FromBody] ListRepairOrdersForChatRequest request,
@@ -307,7 +299,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("repair-orders/detail")]
+    [HttpPost]
     [HasPermission(Permissions.Factory.RepairOrderManagement.View)]
     public async Task<IActionResult> GetRepairOrderDetail(
         [FromBody] GetRepairOrderDetailForChatRequest request,
@@ -320,7 +312,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("warranty/claims")]
+    [HttpPost]
     [HasPermission(Permissions.Factory.RepairOrderManagement.View)]
     public async Task<IActionResult> ListWarrantyClaims(
         [FromBody] ListWarrantyClaimsForChatRequest request,
@@ -333,7 +325,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("finance/pnl")]
+    [HttpPost]
     [HasPermission(Permissions.Accountant.DashboardManagement.View)]
     public async Task<IActionResult> GetPnlReport(
         [FromBody] GetPnlReportForChatRequest request,
@@ -346,7 +338,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("finance/suppliers-with-debt")]
+    [HttpPost]
     [HasPermission(Permissions.Accountant.DebtPaymentManagement.View)]
     public async Task<IActionResult> GetSuppliersWithDebt(
         [FromBody] GetSuppliersWithDebtForChatRequest request,
@@ -359,7 +351,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("logistics/shipment-tracking")]
+    [HttpPost]
     [HasPermission(Permissions.Order.OrderManagement.View)]
     public async Task<IActionResult> GetShipmentTracking(
         [FromBody] GetShipmentTrackingForChatRequest request,
@@ -372,7 +364,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("admin/dashboard-overview")]
+    [HttpPost]
     [HasPermission(Permissions.Admin.DashboardManagement.View)]
     public async Task<IActionResult> GetDashboardOverview(
         [FromBody] GetDashboardOverviewForChatRequest request,
@@ -382,7 +374,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("bookings/appointments")]
+    [HttpPost]
     [HasPermission(Permissions.Factory.BookingAppointmentManagement.View)]
     public async Task<IActionResult> ListBookingAppointments(
         [FromBody] ListBookingAppointmentsForChatRequest request,
@@ -400,7 +392,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("products/price-list")]
+    [HttpPost]
     [HasPermission(Permissions.Order.ProductManagement.View)]
     public async Task<IActionResult> GetProductPriceList(
         [FromBody] GetProductPriceListForChatRequest request,
@@ -413,7 +405,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("products/brands")]
+    [HttpPost]
     [HasPermission(Permissions.Warehouse.ProductManagement.View)]
     public async Task<IActionResult> ListBrands(
         [FromBody] ListBrandsForChatRequest request,
@@ -424,7 +416,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("products/categories")]
+    [HttpPost]
     [HasPermission(Permissions.Warehouse.ProductManagement.View)]
     public async Task<IActionResult> ListCategories(
         [FromBody] ListCategoriesForChatRequest request,
@@ -435,7 +427,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("suppliers/variant-prices")]
+    [HttpPost]
     [HasPermission(Permissions.Warehouse.SupplierManagement.View)]
     public async Task<IActionResult> GetSupplierPricesForVariant(
         [FromBody] GetSupplierPricesForVariantForChatRequest request,
@@ -448,7 +440,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("suppliers/search")]
+    [HttpPost]
     [HasPermission(Permissions.Warehouse.SupplierManagement.View)]
     public async Task<IActionResult> SearchSuppliers(
         [FromBody] SearchSuppliersForChatRequest request,
@@ -461,7 +453,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("suppliers/statistics")]
+    [HttpPost]
     [HasPermission(Permissions.Warehouse.SupplierManagement.View)]
     public async Task<IActionResult> GetSupplierStatistics(
         [FromBody] GetSupplierStatisticsForChatRequest request,
@@ -471,7 +463,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("inventory/ledger")]
+    [HttpPost]
     [HasPermission(Permissions.Warehouse.LedgerManagement.View)]
     public async Task<IActionResult> GetInventoryLedger(
         [FromBody] GetInventoryLedgerForChatRequest request,
@@ -491,7 +483,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("inventory/receipts")]
+    [HttpPost]
     [HasPermission(Permissions.Warehouse.ReceiptManagement.View)]
     public async Task<IActionResult> ListInventoryReceipts(
         [FromBody] ListInventoryReceiptsForChatRequest request,
@@ -509,7 +501,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("inventory/receipts/detail")]
+    [HttpPost]
     [HasPermission(Permissions.Warehouse.ReceiptManagement.View)]
     public async Task<IActionResult> GetInventoryReceiptDetail(
         [FromBody] GetInventoryReceiptDetailForChatRequest request,
@@ -522,7 +514,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("inventory/purchase-requests")]
+    [HttpPost]
     [HasPermission(Permissions.Warehouse.PurchaseRequestManagement.View)]
     public async Task<IActionResult> ListPurchaseRequests(
         [FromBody] ListPurchaseRequestsForChatRequest request,
@@ -535,7 +527,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("inventory/purchase-requests/detail")]
+    [HttpPost]
     [HasPermission(Permissions.Warehouse.PurchaseRequestManagement.View)]
     public async Task<IActionResult> GetPurchaseRequestDetail(
         [FromBody] GetPurchaseRequestDetailForChatRequest request,
@@ -548,7 +540,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("analytics/revenue-by-category")]
+    [HttpPost]
     [HasPermission(Permissions.Admin.DashboardManagement.View)]
     public async Task<IActionResult> GetRevenueByCategory(
         [FromBody] GetRevenueByCategoryForChatRequest request,
@@ -566,7 +558,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("sales/report")]
+    [HttpPost]
     [HasPermission(Permissions.Order.OrderManagement.View)]
     public async Task<IActionResult> GetSalesReport(
         [FromBody] GetSalesReportForChatRequest request,
@@ -584,7 +576,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("analytics/recent-transactions")]
+    [HttpPost]
     [HasPermission(Permissions.Accountant.DashboardManagement.View)]
     public async Task<IActionResult> GetRecentTransactions(
         [FromBody] GetRecentTransactionsForChatRequest request,
@@ -597,7 +589,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("contracts/sales")]
+    [HttpPost]
     [HasPermission(Permissions.Order.ContractManagement.View)]
     public async Task<IActionResult> ListSalesContracts(
         [FromBody] ListSalesContractsForChatRequest request,
@@ -610,7 +602,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("contracts/finance")]
+    [HttpPost]
     [HasPermission(Permissions.Admin.FinanceContractManagement.View)]
     public async Task<IActionResult> ListFinanceContracts(
         [FromBody] ListFinanceContractsForChatRequest request,
@@ -623,7 +615,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("contracts/supplier")]
+    [HttpPost]
     [HasPermission(Permissions.Accountant.SupplierContractManagement.View)]
     public async Task<IActionResult> ListSupplierContracts(
         [FromBody] ListSupplierContractsForChatRequest request,
@@ -636,7 +628,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("marketing/vouchers")]
+    [HttpPost]
     [HasPermission(Permissions.Marketing.CustomerVoucherManagement.View)]
     public async Task<IActionResult> ListVouchers(
         [FromBody] ListVouchersForChatRequest request,
@@ -647,7 +639,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("leads/pipeline")]
+    [HttpPost]
     [HasPermission(Permissions.Marketing.LeadManagement.View)]
     public async Task<IActionResult> GetLeadPipeline(
         [FromBody] GetLeadPipelineForChatRequest request,
@@ -658,7 +650,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("leads/detail")]
+    [HttpPost]
     [HasPermission(Permissions.Marketing.LeadManagement.View)]
     public async Task<IActionResult> GetLeadDetail(
         [FromBody] GetLeadDetailForChatRequest request,
@@ -669,7 +661,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("contacts/list")]
+    [HttpPost]
     [HasPermission(Permissions.Marketing.ContactManagement.View)]
     public async Task<IActionResult> ListContacts(
         [FromBody] ListContactsForChatRequest request,
@@ -680,7 +672,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("loyalty/members")]
+    [HttpPost]
     [HasPermission(Permissions.Marketing.CustomerCareManagement.View)]
     public async Task<IActionResult> GetLoyaltyMembers(
         [FromBody] GetLoyaltyMembersForChatRequest request,
@@ -691,7 +683,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("warranty/claims/detail")]
+    [HttpPost]
     [HasPermission(Permissions.Factory.RepairOrderManagement.View)]
     public async Task<IActionResult> GetWarrantyClaimDetail(
         [FromBody] GetWarrantyClaimDetailForChatRequest request,
@@ -704,7 +696,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("warranty/terms")]
+    [HttpPost]
     [HasPermission(Permissions.Factory.RepairOrderManagement.View)]
     public async Task<IActionResult> GetWarrantyTerms(
         [FromBody] GetWarrantyTermsForChatRequest request,
@@ -715,7 +707,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("workshop/payments")]
+    [HttpPost]
     [HasPermission(Permissions.Factory.RepairOrderManagement.View)]
     public async Task<IActionResult> ListWorkshopPayments(
         [FromBody] ListWorkshopPaymentsForChatRequest request,
@@ -728,7 +720,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("bookings/list")]
+    [HttpPost]
     [HasPermission(Permissions.Factory.BookingManagement.View)]
     public async Task<IActionResult> ListBookings(
         [FromBody] ListBookingsForChatRequest request,
@@ -739,7 +731,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("services/list")]
+    [HttpPost]
     [HasPermission(Permissions.Factory.RepairOrderManagement.View)]
     public async Task<IActionResult> ListServices(
         [FromBody] ListServicesForChatRequest request,
@@ -750,7 +742,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("workshop/dashboard")]
+    [HttpPost]
     [HasPermission(Permissions.Factory.DashboardManagement.View)]
     public async Task<IActionResult> GetWorkshopDashboard(
         [FromBody] GetWorkshopDashboardForChatRequest request,
@@ -763,7 +755,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("vehicles/portfolio")]
+    [HttpPost]
     [HasPermission(Permissions.Factory.CustomerManagement.View)]
     public async Task<IActionResult> GetVehiclePortfolio(
         [FromBody] GetVehiclePortfolioForChatRequest request,
@@ -774,7 +766,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("hr/employees")]
+    [HttpPost]
     [HasPermission(Permissions.Admin.EmployeeManagement.View)]
     public async Task<IActionResult> ListEmployees(
         [FromBody] ListEmployeesForChatRequest request,
@@ -787,7 +779,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("hr/employee-kpi")]
+    [HttpPost]
     [HasPermission(Permissions.Admin.EmployeeManagement.View)]
     public async Task<IActionResult> GetEmployeeKpi(
         [FromBody] GetEmployeeKpiForChatRequest request,
@@ -798,7 +790,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("hr/staff-performance")]
+    [HttpPost]
     [HasPermission(Permissions.Admin.DashboardManagement.View)]
     public async Task<IActionResult> GetStaffPerformance(
         [FromBody] GetStaffPerformanceForChatRequest request,
@@ -816,7 +808,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("admin/warehouse-report")]
+    [HttpPost]
     [HasPermission(Permissions.Admin.DashboardManagement.View)]
     public async Task<IActionResult> GetWarehouseReport(
         [FromBody] GetWarehouseReportForChatRequest request,
@@ -829,7 +821,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("admin/revenue-analysis")]
+    [HttpPost]
     [HasPermission(Permissions.Admin.DashboardManagement.View)]
     public async Task<IActionResult> GetRevenueAnalysis(
         [FromBody] GetRevenueAnalysisForChatRequest request,
@@ -842,7 +834,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("finance/supplier-debt-detail")]
+    [HttpPost]
     [HasPermission(Permissions.Accountant.DebtPaymentManagement.View)]
     public async Task<IActionResult> GetSupplierDebtDetail(
         [FromBody] GetSupplierDebtDetailForChatRequest request,
@@ -855,7 +847,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("finance/expenses")]
+    [HttpPost]
     [HasPermission(Permissions.Accountant.DashboardManagement.View)]
     public async Task<IActionResult> ListExpenses(
         [FromBody] ListExpensesForChatRequest request,
@@ -866,7 +858,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("finance/purchase-invoices")]
+    [HttpPost]
     [HasPermission(Permissions.Warehouse.ReceiptManagement.View)]
     public async Task<IActionResult> ListPurchaseInvoices(
         [FromBody] ListPurchaseInvoicesForChatRequest request,
@@ -879,7 +871,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("logistics/active-shipments")]
+    [HttpPost]
     [HasPermission(Permissions.Order.OrderManagement.View)]
     public async Task<IActionResult> GetActiveShipments(
         [FromBody] GetActiveShipmentsForChatRequest request,
@@ -890,7 +882,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("logistics/dashboard")]
+    [HttpPost]
     [HasPermission(Permissions.Order.OrderManagement.View)]
     public async Task<IActionResult> GetLogisticsDashboard(
         [FromBody] GetLogisticsDashboardForChatRequest request,
@@ -903,7 +895,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("logistics/fulfillment-orders")]
+    [HttpPost]
     [HasPermission(Permissions.Order.OrderManagement.View)]
     public async Task<IActionResult> GetFulfillmentOrders(
         [FromBody] GetFulfillmentOrdersForChatRequest request,
@@ -923,7 +915,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("logistics/shipping-fee")]
+    [HttpPost]
     [HasPermission(Permissions.Order.OrderManagement.View)]
     public async Task<IActionResult> CalculateShippingFee(
         [FromBody] CalculateShippingFeeForChatRequest request,
@@ -942,7 +934,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("inventory/purchase-requests/create")]
+    [HttpPost]
     [HasPermission(Permissions.Warehouse.PurchaseRequestManagement.Create)]
     public async Task<IActionResult> CreatePurchaseRequest(
         [FromBody] CreatePurchaseRequestForChatRequest request,
@@ -959,7 +951,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("marketing/news")]
+    [HttpPost]
     [HasPermission(Permissions.Marketing.NewsManagement.View)]
     public async Task<IActionResult> ListNews(
         [FromBody] ListNewsForChatRequest request,
@@ -970,7 +962,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("finance/debt-logs-missing-proofs")]
+    [HttpPost]
     [HasPermission(Permissions.Accountant.DebtPaymentManagement.View)]
     public async Task<IActionResult> GetDebtLogsMissingProofs(
         [FromBody] GetDebtLogsMissingProofsForChatRequest request,
@@ -983,7 +975,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("knowledge/conversion-tools")]
+    [HttpPost]
     public async Task<IActionResult> GetConversionTools(
         [FromBody] GetConversionToolsForChatRequest request,
         CancellationToken cancellationToken)
@@ -993,7 +985,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("hr/payroll-summary")]
+    [HttpPost]
     [HasPermission(Permissions.Admin.PayrollManagement.View)]
     public async Task<IActionResult> GetPayrollSummary(
         [FromBody] GetPayrollSummaryForChatRequest request,
@@ -1012,7 +1004,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("hr/commission-records")]
+    [HttpPost]
     [HasPermission(Permissions.Admin.PayrollManagement.View)]
     public async Task<IActionResult> GetCommissionRecords(
         [FromBody] GetCommissionRecordsForChatRequest request,
@@ -1025,7 +1017,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("admin/store-settings")]
+    [HttpPost]
     [HasPermission(Permissions.Admin.SettingManagement.View)]
     public async Task<IActionResult> GetStoreSettings(
         [FromBody] GetStoreSettingsForChatRequest request,
@@ -1035,7 +1027,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("admin/users-and-roles")]
+    [HttpPost]
     [HasPermission(Permissions.Admin.UserManagement.View)]
     public async Task<IActionResult> ListUsersAndRoles(
         [FromBody] ListUsersAndRolesForChatRequest request,
@@ -1046,7 +1038,7 @@ public class InternalChatToolsController(ISender sender, IChatToolCatalogProvide
         return HandleResult(result);
     }
 
-    [HttpPost("marketing/product-view-history")]
+    [HttpPost]
     [HasPermission(Permissions.Marketing.CustomerCareManagement.View)]
     public async Task<IActionResult> GetProductViewHistory(
         [FromBody] Application.Features.Marketing.Queries.GetProductViewHistoryForChat.GetProductViewHistoryForChatRequest request,

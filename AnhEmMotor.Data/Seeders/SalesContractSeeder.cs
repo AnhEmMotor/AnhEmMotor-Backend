@@ -47,7 +47,7 @@ public static class SalesContractSeeder
                 Id = Guid.NewGuid(),
                 ContractNumber = $"HDXC-{now.Year}-{contracts.Count + 1:D4}",
                 InvoiceId = invoice.Id,
-                CustomerId = customers.First().Id, // Fetch from customer table
+                CustomerId = customers.First().Id,
                 ShowroomName = "Anh Em Motor Showroom",
                 ShowroomTaxCode = $"0{random.Next(10000, 99999)}{random.Next(10000, 99999)}",
                 ShowroomAddress = "123 Nguyễn Trãi, Thanh Xuân, Hà Nội",

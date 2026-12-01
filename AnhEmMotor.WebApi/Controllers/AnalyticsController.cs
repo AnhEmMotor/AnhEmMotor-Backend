@@ -1,31 +1,26 @@
+using Application.Features.Admin.Analytics;
 using Application.Features.Statistical.Queries.GetDashboardSummary;
 using Application.Features.Statistical.Queries.GetPnlReport;
 using Application.Features.Statistical.Queries.GetRecentTransactions;
 using Application.Features.Statistical.Queries.GetStaffPerformance;
+using Domain.Constants.Permission;
+using Infrastructure.Authorization.Attribute;
+using Infrastructure.DBContexts;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Text.Json;
 using WebAPI.Controllers.Base;
 
 namespace WebAPI.Controllers
 {
-    /// <summary>
-    /// Controller for handling analytics and reporting data.
-    /// </summary>
     [Authorize]
-    [Route("api/analytics")]
-    public class AnalyticsController(IMediator mediator) : ApiController
+    [Route("[controller]/[action]")]
+    public class AnalyticsController(IMediator mediator, ApplicationDBContext db) : ApiController
     {
-        /// <summary>
-        /// Gets the dashboard summary for a specified date range.
-        /// </summary>
-        /// <param name="start">The start date. Defaults to today.</param>
-        /// <param name="end">The end date. Defaults to end of today.</param>
-        /// <param name="cancellationToken">The cancellation token.</param>
-        /// <returns>The dashboard summary.</returns>
-        [HttpGet("dashboard/summary")]
+        [HttpGet]
         public async Task<IActionResult> GetSummary(
             [FromQuery] DateTime? start,
             [FromQuery] DateTime? end,
@@ -37,14 +32,7 @@ namespace WebAPI.Controllers
             return HandleResult(result);
         }
 
-        /// <summary>
-        /// Gets the Profit and Loss (PnL) report for a specified month and year.
-        /// </summary>
-        /// <param name="month">The month (1-12).</param>
-        /// <param name="year">The year.</param>
-        /// <param name="cancellationToken">The cancellation token.</param>
-        /// <returns>The PnL report.</returns>
-        [HttpGet("pnl")]
+        [HttpGet]
         public async Task<IActionResult> GetPnl(
             [FromQuery] int month,
             [FromQuery] int year,
@@ -54,14 +42,7 @@ namespace WebAPI.Controllers
             return HandleResult(result);
         }
 
-        /// <summary>
-        /// Gets staff performance metrics for a specified date range.
-        /// </summary>
-        /// <param name="start">The start date. Defaults to 30 days ago.</param>
-        /// <param name="end">The end date. Defaults to today.</param>
-        /// <param name="cancellationToken">The cancellation token.</param>
-        /// <returns>The staff performance data.</returns>
-        [HttpGet("staff-performance")]
+        [HttpGet]
         public async Task<IActionResult> GetStaff(
             [FromQuery] DateTime? start,
             [FromQuery] DateTime? end,
@@ -78,21 +59,14 @@ namespace WebAPI.Controllers
             return DateTime.SpecifyKind(value.Date, DateTimeKind.Utc);
         }
 
-        /// <summary>
-        /// Gets the most recent transactions.
-        /// </summary>
-        /// <returns>A list of recent transactions.</returns>
-        [HttpGet("transactions/recent")]
+        [HttpGet]
         public async Task<IActionResult> GetRecentTransactions(CancellationToken cancellationToken)
         {
             var result = await mediator.Send(new GetRecentTransactionsQuery(), cancellationToken);
             return HandleResult(result);
         }
 
-        /// <summary>
-        /// Streams transaction logs in real-time using Server-Sent Events (SSE).
-        /// </summary>
-        [HttpGet("stream/transactions")]
+        [HttpGet]
         public async Task GetTransactionStream(CancellationToken cancellationToken)
         {
             Response.Headers.Append("Content-Type", "text/event-stream");
@@ -108,6 +82,112 @@ namespace WebAPI.Controllers
                 }
             }
             await Response.Body.FlushAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        [HttpGet]
+        [HasPermission(Permissions.Admin.DashboardManagement.View)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+        public async Task<IActionResult> GetKpis(
+            [FromQuery] string period = "month",
+            CancellationToken cancellationToken = default)
+        {
+            var result = await mediator.Send(new GetDashboardKpisQuery(period), cancellationToken);
+            return Ok(result);
+        }
+
+        [HttpGet]
+        [HasPermission(Permissions.Admin.DashboardManagement.View)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+        public async Task<IActionResult> GetCharts(CancellationToken cancellationToken = default)
+        {
+            var result = await mediator.Send(new GetAnalyticsChartsQuery(), cancellationToken);
+            return Ok(result);
+        }
+
+        [HttpGet]
+        [HasPermission(Permissions.Admin.DashboardManagement.View)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+        public async Task<IActionResult> GetRecentAuditLogs(
+            [FromQuery] int limit = 20,
+            [FromQuery] string[]? categories = null,
+            [FromQuery] DateTimeOffset? fromDate = null,
+            CancellationToken ct = default)
+        {
+            var cutoff = (fromDate ?? DateTimeOffset.UtcNow.AddDays(-30)).ToUniversalTime();
+            var categorySet = categories != null && categories.Length > 0
+                ? new HashSet<string>(categories, StringComparer.OrdinalIgnoreCase)
+                : null;
+            var logs = new List<object>();
+            if (categorySet == null || categorySet.Contains("order"))
+            {
+                var orderLogs = await db.OrderStatusHistories
+                    .IgnoreQueryFilters()
+                    .Where(h => h.ChangedAt >= cutoff)
+                    .OrderByDescending(h => h.ChangedAt)
+                    .Take(limit)
+                    .Select(
+                        h => new
+                        {
+                            timestamp = h.ChangedAt,
+                            category = "order",
+                            action = "cập nhật",
+                            actorId = h.ChangedBy,
+                            actorName = h.ChangedByUser != null ? h.ChangedByUser.FullName : "Hệ thống",
+                            targetType = "đơn hàng",
+                            targetId = (int?)h.OutputId,
+                            targetName = string.Empty,
+                            details = h.Note ?? string.Empty
+                        })
+                    .ToListAsync(ct);
+                logs.AddRange(orderLogs);
+            }
+            if (categorySet == null || categorySet.Contains("order_created"))
+            {
+                var newOrders = await db.OutputOrders
+                    .IgnoreQueryFilters()
+                    .Where(o => o.CreatedAt >= cutoff)
+                    .OrderByDescending(o => o.CreatedAt)
+                    .Take(limit)
+                    .Select(
+                        o => new
+                        {
+                            timestamp = o.CreatedAt,
+                            category = "order",
+                            action = "tạo",
+                            actorId = o.CreatedBy,
+                            actorName = o.CreatedByUser != null ? o.CreatedByUser.FullName : "Hệ thống",
+                            targetType = "đơn hàng",
+                            targetId = (int?)o.Id,
+                            targetName = o.CustomerName ?? string.Empty,
+                            details = $"Đơn hàng mới - {o.CustomerName ?? "N/A"}"
+                        })
+                    .ToListAsync(ct);
+                logs.AddRange(newOrders);
+            }
+            if (categorySet == null || categorySet.Contains("finance"))
+            {
+                var expenseLogs = await db.Expenses
+                    .OrderByDescending(e => e.ExpenseDate)
+                    .Take(limit)
+                    .Select(
+                        e => new
+                        {
+                            timestamp = (DateTimeOffset?)e.ExpenseDate,
+                            category = "finance",
+                            action = "phát sinh",
+                            actorId = (Guid?)null,
+                            actorName = "Hệ thống",
+                            targetType = "chi phí",
+                            targetId = (int?)e.Id,
+                            targetName = e.Name ?? string.Empty,
+                            details = $"Chi phí: {e.Name} - {e.Amount:N0} VNĐ"
+                        })
+                    .ToListAsync(ct)
+                    .ConfigureAwait(false);
+                logs.AddRange(expenseLogs);
+            }
+            var result = logs.OrderByDescending(l => ((dynamic)l).timestamp).Take(limit).ToList();
+            return Ok(result);
         }
     }
 }

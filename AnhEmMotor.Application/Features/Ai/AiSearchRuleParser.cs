@@ -4,11 +4,6 @@ using System.Text;
 
 namespace Application.Features.Ai;
 
-/// <summary>
-/// Bóc tách ý định tìm kiếm bằng fuzzy-match trên các từ điển brand/category/vehicleType/màu đã có sẵn trong DB + regex
-/// giá tiếng Việt, KHÔNG gọi LLM. Chỉ khi câu nhập còn quá nhiều từ chưa giải thích được (typo nặng, diễn đạt lạ, ý
-/// định phức tạp) mới trả về null để AiController fallback sang AI Sidecar.
-/// </summary>
 public static class AiSearchRuleParser
 {
     private const double SimilarityThreshold = 0.75;

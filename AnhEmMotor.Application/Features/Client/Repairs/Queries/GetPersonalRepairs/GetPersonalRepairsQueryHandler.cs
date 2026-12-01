@@ -31,7 +31,6 @@ public class GetPersonalRepairsQueryHandler : IRequestHandler<GetPersonalRepairs
             sieveModel.Sorts = "-MaintenanceDate";
         }
 
-        // Get vehicles for user
         var vehiclesResult = await _vehicleRepository.GetPagedAsync<Application.ApiContracts.Vehicle.Responses.VehicleResponse>(
             new SieveModel { PageSize = 100 },
             DataFetchMode.ActiveOnly,
@@ -82,7 +81,7 @@ public class GetPersonalRepairsQueryHandler : IRequestHandler<GetPersonalRepairs
                 VariantName = vehicle?.VariantName,
                 ColorName = vehicle?.ColorName,
                 VinNumber = vehicle?.VinNumber,
-                ExpectedCompletionDate = r.MaintenanceDate, // Defaulting to MaintenanceDate as no ExpectedCompletionDate exists in MaintenanceHistory
+                ExpectedCompletionDate = r.MaintenanceDate,
             };
         }).ToList();
 

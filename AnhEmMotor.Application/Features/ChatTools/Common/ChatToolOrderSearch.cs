@@ -6,10 +6,6 @@ using System.Linq.Expressions;
 
 namespace Application.Features.ChatTools.Common;
 
-/// <summary>
-/// Tìm đơn hàng theo tên khách hàng hoặc SĐT (keyword) — dùng chung cho các chat tool cần tra cứu đơn hàng theo khách
-/// thay vì theo Id.
-/// </summary>
 public static class ChatToolOrderSearch
 {
     public const int MaxResults = 5;

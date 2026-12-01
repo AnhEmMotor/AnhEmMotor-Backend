@@ -31,9 +31,6 @@ public interface IPurchaseRequestExcelService
 
     public byte[] BuildImportTemplate();
 
-    /// <summary>
-    /// Parses the import rows starting at row 5. Returns null if the workbook has no worksheet.
-    /// </summary>
     public IReadOnlyList<PurchaseRequestImportRow>? ParseImportRows(byte[] fileBytes);
 
     public (byte[] WithoutReason, byte[] WithReason) BuildImportErrorReports(

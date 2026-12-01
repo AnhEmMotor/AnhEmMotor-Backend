@@ -67,7 +67,6 @@ public class ProcessReturnRequestCommandHandler : IRequestHandler<ProcessReturnR
         {
             if (output != null)
             {
-                // Gọi GHN tạo đơn thu hồi (từ địa chỉ khách/đơn hàng về Kho / Showroom)
                 var carrierResult = await _shippingService.CreateReturnPickupOrderAsync(output, returnRequest, cancellationToken);
                 if (carrierResult.IsSuccess && !string.IsNullOrWhiteSpace(carrierResult.Value))
                 {

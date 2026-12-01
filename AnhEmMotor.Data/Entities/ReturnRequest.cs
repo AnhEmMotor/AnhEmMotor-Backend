@@ -23,14 +23,8 @@ namespace Domain.Entities
 
         public string Carrier { get; set; } = string.Empty;
 
-        /// <summary>
-        /// 'return' or 'cancel'
-        /// </summary>
         public string Type { get; set; } = string.Empty;
 
-        /// <summary>
-        /// 'pending', 'inspecting', 'completed', 'rejected'
-        /// </summary>
         public string Status { get; set; } = "pending";
 
         public string Reason { get; set; } = string.Empty;
@@ -39,9 +33,6 @@ namespace Domain.Entities
 
         public string? Note { get; set; }
 
-        /// <summary>
-        /// 'restock', 'defect', 'refund'
-        /// </summary>
         public string? ReturnAction { get; set; }
 
         public string? EvidenceImagesJson { get; set; }

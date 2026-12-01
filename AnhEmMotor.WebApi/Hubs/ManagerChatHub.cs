@@ -23,9 +23,6 @@ public class ManagerChatHub(ISender sender, IChatRunEventBus bus) : Hub
         return await sender.Send(command);
     }
 
-    /// <summary>
-    /// Gửi tin nhắn khi có run đang chạy (steering).
-    /// </summary>
     public async Task<SteeringResultDto> SendSteering(Guid runId, string content)
     {
         var userId = ParseUserId();

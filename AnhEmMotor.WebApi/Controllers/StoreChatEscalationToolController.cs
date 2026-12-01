@@ -14,13 +14,7 @@ using WebAPI.Hubs;
 
 namespace WebAPI.Controllers;
 
-/// <summary>
-/// Tool ghi DUY NHẤT của persona "store" — sidecar AI gọi khi cần chuyển khách sang nhân viên thật. Tách khỏi
-/// PublicChatToolsController (đã khoá đúng 5 tool đọc của Stage 02) để giữ ranh giới rõ ràng giữa tool đọc-an toàn và
-/// tool ghi duy nhất được phép ở persona này (chỉ đổi Mode, không chạm dữ liệu nghiệp vụ nào khác). Route vẫn nằm dưới
-/// "internal/chat/tools/store/" vì BackendClient (sidecar, Python) hardcode prefix này khi gọi mọi tool công khai.
-/// </summary>
-[Route("internal/chat/tools/store/handoff")]
+[Route("[controller]/[action]")]
 [AllowAnonymous]
 [LocalhostOnly]
 [DisableRateLimiting]
@@ -29,7 +23,7 @@ public class StoreChatEscalationToolController(
     IServerDateProvider dateProvider,
     IHubContext<StoreChatHub> hubContext) : ApiController
 {
-    [HttpPost("escalate")]
+    [HttpPost]
     public async Task<IActionResult> Escalate(
         [FromBody] EscalateToStaffForChatRequest request,
         CancellationToken cancellationToken)

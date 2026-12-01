@@ -84,7 +84,7 @@ public class StatisticalAnalyticsRepository(ApplicationDBContext context) : ISta
         var newComplaintsCount = await context.SupportTickets
             .CountAsync(t => t.Status == "Open" || t.Status == "New", cancellationToken)
             .ConfigureAwait(false);
-        var delayedLoansCount = 0; // TODO: Implement using a properly tracked table for installments/debts
+        var delayedLoansCount = 0;
         var lowStockCount = await context.InventoryOnHands
             .CountAsync(i => i.StockQty < 10, cancellationToken)
             .ConfigureAwait(false);

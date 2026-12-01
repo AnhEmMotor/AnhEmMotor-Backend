@@ -12,14 +12,14 @@ using System.Security.Claims;
 namespace WebAPI.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route("[controller]/[action]")]
 public class AiController(
     IAiSearchClient aiSearchClient,
     IAiTestRoleClient aiTestRoleClient,
     ApplicationDBContext dbContext,
     RoleManager<ApplicationRole> roleManager) : ControllerBase
 {
-    [HttpPost("search")]
+    [HttpPost]
     [AllowAnonymous]
     public async Task<IActionResult> Search([FromBody] AiSearchRequest request)
     {
@@ -90,11 +90,7 @@ public class AiController(
         return Ok(new { IsSuccess = true, RedirectUrl = "/products", QueryParams = queryParams });
     }
 
-    /// <summary>
-    /// WARNING: API này chỉ được sử dụng cho mục đích kiểm thử (testing) việc tích hợp với AI Sidecar. Vui lòng không
-    /// sử dụng trong môi trường Production.
-    /// </summary>
-    [HttpPost("test-roles")]
+    [HttpPost]
     [Authorize]
     public async Task<IActionResult> TestRoles()
     {

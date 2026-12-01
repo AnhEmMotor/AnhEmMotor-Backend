@@ -12,10 +12,6 @@ using Microsoft.Extensions.Options;
 
 namespace Infrastructure.Services.Analytics;
 
-/// <summary>
-/// Đọc chỉ số Google Analytics 4 qua Data API (REST v1beta) bằng Service Account.
-/// Credential chỉ tồn tại ở Backend; kết quả được cache ngắn để tiết kiệm quota.
-/// </summary>
 public class Ga4AnalyticsService(
     IOptions<GoogleAnalytics4Options> options,
     IHttpClientFactory httpClientFactory,
@@ -27,7 +23,6 @@ public class Ga4AnalyticsService(
     private const string ReadOnlyScope = "https://www.googleapis.com/auth/analytics.readonly";
     private static readonly TimeSpan CacheDuration = TimeSpan.FromMinutes(5);
 
-    // Realtime cần dữ liệu "sống" — chỉ cache 60s để dashboard tự làm mới mỗi phút không tốn quota.
     private static readonly TimeSpan RealtimeCacheDuration = TimeSpan.FromSeconds(60);
     private const int RealtimeWindowMinutes = 30;
 
@@ -43,7 +38,6 @@ public class Ga4AnalyticsService(
         "keyEvents"
     ];
 
-    // Realtime API chỉ hỗ trợ tập metric hẹp hơn runReport thường.
     private static readonly string[] RealtimeMetricNames = ["activeUsers", "screenPageViews"];
 
     private static readonly JsonSerializerOptions PayloadOptions = new(JsonSerializerDefaults.Web);
@@ -181,10 +175,6 @@ public class Ga4AnalyticsService(
         new Ga4ReportRequest { StartDate = startDate, EndDate = endDate, Dimension = "browser", Limit = 10 },
         cancellationToken);
 
-    /// <summary>
-    /// Chỉ số realtime 30 phút qua qua endpoint runRealtimeReport: tổng người dùng/lượt xem,
-    /// chuỗi theo phút, thành phần truy cập theo nguồn và phân rã thiết bị. Cache 60 giây.
-    /// </summary>
     public async Task<Result<Ga4RealtimeDto>> GetRealtimeAsync(CancellationToken cancellationToken)
     {
         if (!IsConfigured())
@@ -202,7 +192,6 @@ public class Ga4AnalyticsService(
         {
             new Dictionary<string, int>
             {
-                // 0-29 phút trước == cửa sổ 30 phút đầy đủ (endMinutesAgo=0 là phút hiện tại).
                 ["startMinutesAgo"] = RealtimeWindowMinutes - 1,
                 ["endMinutesAgo"] = 0
             }
@@ -216,19 +205,15 @@ public class Ga4AnalyticsService(
             "runRealtimeReport",
             BuildRealtimePayload("deviceCategory", minuteRanges),
             cancellationToken);
-        // GA4 Realtime API KHÔNG hỗ trợ dimension "sessionSource" — chỉ dùng được trong runReport thường.
-        // Dữ liệu nguồn realtime hiện trả rỗng; frontend cần hiển thị "Chưa có dữ liệu realtime cho nguồn".
 
         await Task.WhenAll(minutesTask, deviceTask).ConfigureAwait(false);
 
-        // Chuỗi theo phút là bắt buộc — lỗi thì báo failure để client hiển thị "chưa có dữ liệu".
         if (minutesTask.Result.IsFailure)
         {
             return Result<Ga4RealtimeDto>.Failure(minutesTask.Result.Error!);
         }
 
         var minuteRows = ParseRealtimeRows(minutesTask.Result.Value.RootElement);
-        // minutesAgo là số (0..29) — sort theo số, tránh "10" đứng trước "2" khi so chuỗi.
         minuteRows.Sort((a, b) =>
         {
             var parseA = long.TryParse(a.Label, out var labelA);
@@ -236,7 +221,6 @@ public class Ga4AnalyticsService(
             return parseA && parseB ? labelA.CompareTo(labelB) : string.CompareOrdinal(a.Label, b.Label);
         });
 
-        // Tổng cả cửa sổ 30 phút: ưu tiên khối "totals" GA4 trả kèm; thiếu thì cộng từ phân rã thiết bị.
         var totals = ParseRealtimeTotals(minutesTask.Result.Value.RootElement);
         var deviceRows = deviceTask.Result.IsSuccess ? ParseRealtimeRows(deviceTask.Result.Value.RootElement) : [];
         var sourceRows = new List<Ga4RealtimeRowDto>();
@@ -273,7 +257,6 @@ public class Ga4AnalyticsService(
         return Result<Ga4RealtimeDto>.Success(dto);
     }
 
-    /// <summary>Payload cho runRealtimeReport — metric hẹp + cửa sổ minuteRanges 30 phút.</summary>
     internal static Dictionary<string, object> BuildRealtimePayload(
         string? dimension,
         object[] minuteRanges)
@@ -323,7 +306,6 @@ public class Ga4AnalyticsService(
         return result;
     }
 
-    /// <summary>Đọc khối "totals" của response realtime (tổng trên toàn bộ minuteRanges).</summary>
     private static (long activeUsers, long screenPageViews)? ParseRealtimeTotals(JsonElement root)
     {
         if (!root.TryGetProperty("totals", out var totals) ||
@@ -366,7 +348,6 @@ public class Ga4AnalyticsService(
             payload["dimensions"] = new[] { new Dictionary<string, string> { ["name"] = dimension } };
             if (!string.Equals(dimension, "date", StringComparison.OrdinalIgnoreCase))
             {
-                // Sắp theo sessions giảm dần để lấy top; riêng chiều ngày giữ thứ tự thời gian tự nhiên.
                 payload["orderBys"] = new object[]
                 {
                     new Dictionary<string, object>
@@ -381,9 +362,6 @@ public class Ga4AnalyticsService(
         return payload;
     }
 
-    /// <summary>
-    /// POST một payload lên GA4 Data API (method: "runReport" hoặc "runRealtimeReport") và trả JsonDocument.
-    /// </summary>
     private async Task<Result<JsonDocument>> PostGa4Async(
         string methodName,
         Dictionary<string, object> payload,
@@ -431,13 +409,11 @@ public class Ga4AnalyticsService(
         }
         catch (Exception ex)
         {
-            // Hàng rào cuối — không bao giờ để exception lọt ra ngoài gây 500/CRITICAL log.
             logger.LogError(ex, "Lỗi không xác định khi truy vấn Google Analytics.");
             return Result<JsonDocument>.Failure("Lỗi không xác định khi truy vấn Google Analytics.");
         }
     }
 
-    /// <summary>Trích message thật từ body lỗi của Google (ghi rõ lý do 403: thiếu quyền/SERVICE_DISABLED...).</summary>
     private static string? ExtractGoogleErrorMessage(string rawBody)
     {
         try
@@ -452,7 +428,6 @@ public class Ga4AnalyticsService(
         }
         catch (JsonException)
         {
-            // body không phải JSON — bỏ qua, trả lý do chung.
         }
 
         return null;
@@ -498,12 +473,6 @@ public class Ga4AnalyticsService(
             ? value
             : 0;
 
-    /// <summary>
-    /// Lấy access token bằng JWT bearer flow tự triển khai (thay cho Google.Apis.Auth) — kiểm soát toàn bộ
-    /// request/response nên khi token endpoint trả response lạ (do proxy/tường lửa chặn) ta LOG ĐƯỢC body
-    /// thật để chẩn đoán, thay vì lỗi mù "Server response does not contain a JSON object".
-    /// Token được cache tới gần hết hạn để không phải ký lại JWT mỗi lần gọi report.
-    /// </summary>
     private async Task<string> GetAccessTokenAsync(CancellationToken cancellationToken)
     {
         if (_cachedAccessToken is not null && DateTimeOffset.UtcNow < _accessTokenExpiryUtc)
@@ -514,7 +483,6 @@ public class Ga4AnalyticsService(
         await _credentialLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            // Double-check sau khi chờ khoá — thread khác có thể đã refresh xong.
             if (_cachedAccessToken is not null && DateTimeOffset.UtcNow < _accessTokenExpiryUtc)
             {
                 return _cachedAccessToken;
@@ -582,7 +550,6 @@ public class Ga4AnalyticsService(
         return (clientEmail, privateKeyPem);
     }
 
-    /// <summary>Ký JWT RS256 cho grant_type=jwt-bearer.</summary>
     private string BuildJwtAssertion(string clientEmail, string privateKeyPem)
     {
         var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
@@ -602,7 +569,6 @@ public class Ga4AnalyticsService(
 
         var signingInput = $"{header}.{claims}";
         using var rsa = ImportRsaKey(privateKeyPem);
-        // .NET 10 đã đổi tên static property: Pkcs -> Pkcs1
         var signature = rsa.SignData(
             Encoding.ASCII.GetBytes(signingInput),
             HashAlgorithmName.SHA256,

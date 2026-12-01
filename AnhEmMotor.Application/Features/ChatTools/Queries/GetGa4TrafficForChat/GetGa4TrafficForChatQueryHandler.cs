@@ -7,10 +7,6 @@ using MediatR;
 
 namespace Application.Features.ChatTools.Queries.GetGa4TrafficForChat;
 
-/// <summary>
-/// Đọc chỉ số Google Analytics 4 (traffic web Store + app Mobile) qua Data API — số liệu người dùng thật,
-/// không phải dữ liệu bán hàng nội bộ. Nguồn số liệu là GA4 nên có thể lệch nhẹ so với hệ thống đơn hàng.
-/// </summary>
 public class GetGa4TrafficForChatQueryHandler(
     IGa4AnalyticsService ga4AnalyticsService,
     IServerDateProvider dateProvider) : IRequestHandler<GetGa4TrafficForChatQuery, Result<ChatToolEnvelope<Ga4TrafficRowDto>>>

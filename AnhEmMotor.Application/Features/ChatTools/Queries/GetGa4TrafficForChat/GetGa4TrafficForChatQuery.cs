@@ -10,7 +10,6 @@ public sealed record GetGa4TrafficForChatQuery : IRequest<Result<ChatToolEnvelop
 
     public DateOnly? ToDate { get; init; }
 
-    /// <summary>Chiều phân rã: rỗng = tổng cả kỳ, "day" / "source" / "page" / "device".</summary>
     public string Breakdown { get; init; } = string.Empty;
 
     public int Limit { get; init; } = ChatToolLimit.Default;

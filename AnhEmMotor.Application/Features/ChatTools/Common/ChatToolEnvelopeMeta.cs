@@ -1,8 +1,5 @@
 namespace Application.Features.ChatTools.Common;
 
-/// <summary>
-/// Metadata cần khai báo tại chỗ gọi <see cref="ChatToolEnvelope{T}.Wrap" /> — xem 16.5.
-/// </summary>
 public sealed record ChatToolEnvelopeMeta(
     DateTimeOffset AsOf,
     string Source,
@@ -11,9 +8,6 @@ public sealed record ChatToolEnvelopeMeta(
     string? Currency,
     IReadOnlyList<string>? Warnings = null);
 
-/// <summary>
-/// Envelope bắt buộc cho mọi tool chat — không tool nào được trả dữ liệu trần (Stage 16.5).
-/// </summary>
 public sealed record ChatToolEnvelope<T>(
     IReadOnlyList<T> Items,
     int TotalCount,
@@ -38,9 +32,6 @@ public sealed record ChatToolEnvelope<T>(
         meta.Currency,
         meta.Warnings ?? []);
 
-    /// <summary>
-    /// Dùng cho tool trả 1 đối tượng đơn (không phải danh sách) — bọc thành envelope 1 phần tử.
-    /// </summary>
     public static ChatToolEnvelope<T> WrapSingle(T item, ChatToolEnvelopeMeta meta) => Wrap(
         new ChatToolResult<T>([item], 1, false),
         meta);

@@ -261,7 +261,7 @@ public class ShippingService(
             var totalWeight = Math.Min(30000, products.Sum(x => x.weight * x.quantity));
             var payload = new
             {
-                payment_type_id = 1, // Người gửi (hoặc Shop thanh toán)
+                payment_type_id = 1,
                 note = $"Đơn thu hồi hàng trả về Showroom từ đơn {returnRequest.OrderCode}",
                 required_note = "CHOXEMHANGKHONGTHU",
                 client_order_code = $"GHN-RETURN-{returnRequest.OrderId}-{returnRequest.Id}-{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}",

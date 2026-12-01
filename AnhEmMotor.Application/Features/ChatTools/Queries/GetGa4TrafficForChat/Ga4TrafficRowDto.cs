@@ -4,7 +4,6 @@ namespace Application.Features.ChatTools.Queries.GetGa4TrafficForChat;
 
 public sealed record Ga4TrafficRowDto
 {
-    /// <summary>Nhãn dòng: ngày (yyyy-MM-dd), nguồn traffic, đường dẫn trang, thiết bị hoặc "Tổng".</summary>
     [JsonPropertyName("label")]
     public string Label { get; init; } = string.Empty;
 

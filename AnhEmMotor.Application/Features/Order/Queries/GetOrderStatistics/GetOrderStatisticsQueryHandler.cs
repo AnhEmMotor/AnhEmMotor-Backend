@@ -22,7 +22,6 @@ public class GetOrderStatisticsQueryHandler(
         }
         catch
         {
-            // Fallback for mocks/implementations that don't support GetActiveReturnRequestsAsync yet
             activeReturnRequests = [];
         }
 
@@ -47,7 +46,6 @@ public class GetOrderStatisticsQueryHandler(
             OrderStatus.Refunding
         };
 
-        // Workload & Alerts (calculated on all current active state)
         var pendingOrders = allOrders.Count(o => o.StatusId != null && pendingStatuses.Contains(o.StatusId));
         var slaDelayed = allOrders.Count(o =>
             o.StatusId != null && pendingStatuses.Contains(o.StatusId) && o.CreatedAt.HasValue && o.CreatedAt.Value < now.AddHours(-24));
@@ -59,7 +57,6 @@ public class GetOrderStatisticsQueryHandler(
             string.Equals(o.StatusId, OrderStatus.Completed, StringComparison.OrdinalIgnoreCase) &&
             (o.LastStatusChangedAt ?? o.CreatedAt) >= today);
 
-        // Apply filters
         var filteredQuery = allOrders.AsEnumerable();
 
         if (request.StartDate.HasValue)
@@ -100,7 +97,6 @@ public class GetOrderStatisticsQueryHandler(
 
         var filteredOrders = filteredQuery.ToList();
 
-        // High level KPI calculations
         int totalOrders = filteredOrders.Count;
         decimal totalRevenue = filteredOrders
             .Where(o => !string.Equals(o.StatusId, OrderStatus.Cancelled, StringComparison.OrdinalIgnoreCase))
@@ -109,7 +105,6 @@ public class GetOrderStatisticsQueryHandler(
         int cancelledCount = filteredOrders.Count(o => string.Equals(o.StatusId, OrderStatus.Cancelled, StringComparison.OrdinalIgnoreCase));
         double cancellationRate = totalOrders > 0 ? Math.Round((double)cancelledCount / totalOrders * 100, 1) : 0;
 
-        // 1. Hourly Trend Data (24 hours full baseline)
         var targetDayStart = request.StartDate.HasValue ? request.StartDate.Value.Date : today;
         var targetDayEnd = targetDayStart.AddDays(1);
         var hourlyOrders = allOrders.Where(o => o.CreatedAt.HasValue && o.CreatedAt.Value >= targetDayStart && o.CreatedAt.Value < targetDayEnd).ToList();
@@ -135,7 +130,6 @@ public class GetOrderStatisticsQueryHandler(
             Revenue = kvp.Value.Revenue
         }).OrderBy(x => x.Hour).ToList();
 
-        // 2. Daily Trend Data (if range is more than 1 day or for period analytics)
         var dailyData = filteredOrders
             .Where(o => o.CreatedAt.HasValue)
             .GroupBy(o => o.CreatedAt!.Value.Date)
@@ -149,7 +143,6 @@ public class GetOrderStatisticsQueryHandler(
             })
             .ToList();
 
-        // 3. Status Distribution
         var statusData = filteredOrders
             .Where(o => !string.IsNullOrEmpty(o.StatusId))
             .GroupBy(o => o.StatusId!)
@@ -163,7 +156,6 @@ public class GetOrderStatisticsQueryHandler(
             .OrderByDescending(s => s.Count)
             .ToList();
 
-        // 4. Delivery Method Distribution
         int homeDeliveryCount = filteredOrders.Count(o => (o.ShippingFee.HasValue && o.ShippingFee.Value > 0) || !string.IsNullOrEmpty(o.WardCode));
         int showroomPickupCount = filteredOrders.Count - homeDeliveryCount;
         var deliveryMethodData = new List<DeliveryMethodStatData>();
@@ -188,7 +180,6 @@ public class GetOrderStatisticsQueryHandler(
             deliveryMethodData.Add(new DeliveryMethodStatData { Method = "Nhận tại showroom", Count = 0, Percentage = 0 });
         }
 
-        // 5. Payment Method Distribution
         var paymentMethodData = filteredOrders
             .GroupBy(o => string.IsNullOrWhiteSpace(o.PaymentMethod) ? "Khác" : o.PaymentMethod.Trim())
             .Select(g => new PaymentMethodStatData
@@ -200,7 +191,6 @@ public class GetOrderStatisticsQueryHandler(
             .OrderByDescending(p => p.Count)
             .ToList();
 
-        // 6. Channel Distribution
         int onlineCount = filteredOrders.Count(o => o.CreatedBy == null || o.LeadId != null);
         int offlineCount = filteredOrders.Count - onlineCount;
         var channelData = new List<ChannelStatData>
@@ -221,10 +211,8 @@ public class GetOrderStatisticsQueryHandler(
             }
         };
 
-        // 7. Critical / Exception Orders
         var exceptionList = new List<ExceptionOrder>();
 
-        // A. Add active return requests (type: return)
         foreach (var r in activeReturnRequests)
         {
             decimal orderTotal = (r.Order?.OutputInfos?.Sum(oi => (oi.Price ?? 0) * (oi.Count ?? 0)) ?? 0) + (r.Order?.ShippingFee ?? 0);
@@ -248,7 +236,6 @@ public class GetOrderStatisticsQueryHandler(
             });
         }
 
-        // B. Add pending & exception orders
         foreach (var o in allOrders.OrderByDescending(o => o.CreatedAt))
         {
             string? issue = null;

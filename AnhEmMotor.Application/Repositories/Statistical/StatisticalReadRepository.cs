@@ -549,25 +549,21 @@ public class StatisticalReadRepository(ApplicationDBContext context) : IStatisti
         var vnTz = TimeSpan.FromHours(7);
         var nowVn = now.ToOffset(vnTz);
 
-        // Chuẩn hóa mốc ngày Dương lịch theo múi giờ VN (GMT+7)
         var todayStart = new DateTimeOffset(nowVn.Year, nowVn.Month, nowVn.Day, 0, 0, 0, vnTz);
         var todayEnd = todayStart.AddDays(1).AddTicks(-1);
         var yesterdayStart = todayStart.AddDays(-1);
         var yesterdayEnd = todayStart.AddTicks(-1);
 
-        // Tháng Dương lịch hiện tại (01/MM/yyyy -> cuối tháng)
         var currentMonthStart = new DateTimeOffset(nowVn.Year, nowVn.Month, 1, 0, 0, 0, vnTz);
         var currentMonthEnd = currentMonthStart.AddMonths(1).AddTicks(-1);
         var lastMonthStart = currentMonthStart.AddMonths(-1);
         var lastMonthEnd = currentMonthStart.AddTicks(-1);
 
-        // Năm Dương lịch hiện tại (01/01/yyyy -> 31/12/yyyy)
         var currentYearStart = new DateTimeOffset(nowVn.Year, 1, 1, 0, 0, 0, vnTz);
         var currentYearEnd = currentYearStart.AddYears(1).AddTicks(-1);
         var lastYearStart = currentYearStart.AddYears(-1);
         var lastYearEnd = currentYearStart.AddTicks(-1);
 
-        // Chuẩn hóa khoảng thời gian do người dùng chọn (start, end)
         var periodStart = start;
         var periodEnd = end.Hour == 0 && end.Minute == 0 && end.Second == 0
             ? end.AddDays(1).AddTicks(-1)
@@ -691,7 +687,6 @@ public class StatisticalReadRepository(ApplicationDBContext context) : IStatisti
         var todayVehicles = await GetVehiclesSold(todayStart, todayEnd).ConfigureAwait(false);
         var monthVehicles = await GetVehiclesSold(currentMonthStart, currentMonthEnd).ConfigureAwait(false);
 
-        // Tồn kho: Đồng bộ với Phân hệ Kho (Warehouse)
         var variants = await context.ProductVariants
             .IgnoreQueryFilters()
             .Where(pv => pv.DeletedAt == null)
@@ -784,7 +779,6 @@ public class StatisticalReadRepository(ApplicationDBContext context) : IStatisti
                 cancellationToken)
             .ConfigureAwait(false);
 
-        // Doanh thu theo thương hiệu & Top sản phẩm: sử dụng periodStart & periodEnd linh hoạt (nếu không có thì mặc định 7 ngày gần nhất)
         var brandRevenueStart = periodStart;
         var brandRevenueEnd = periodEnd;
         if (start == default || end == default)

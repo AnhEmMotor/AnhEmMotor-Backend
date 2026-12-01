@@ -8,10 +8,6 @@ using Microsoft.Extensions.Options;
 
 namespace Infrastructure.Services.Analytics;
 
-/// <summary>
-/// Forward sự kiện client (Mobile) lên GA4 Measurement Protocol. ApiSecret/MeasurementId chỉ tồn tại ở Backend.
-/// Gửi fire-and-forget có timeout ngắn — lỗi tracking không được làm hỏng nghiệp vụ chính.
-/// </summary>
 public class Ga4MeasurementProtocolService(
     IOptions<GoogleAnalytics4Options> options,
     IHttpClientFactory httpClientFactory,
@@ -95,7 +91,6 @@ public class Ga4MeasurementProtocolService(
                     events.Count);
             }
 
-            // MP trả 2xx với body rỗng kể cả khi validation error — không retry để tránh trùng lặp.
             return Result<bool>.Success(httpResponse.IsSuccessStatusCode);
         }
         catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JsonException)
@@ -105,7 +100,6 @@ public class Ga4MeasurementProtocolService(
         }
     }
 
-    /// <summary>GA4 chỉ nhận event name chữ thường + underscore.</summary>
     private static string SanitizeEventName(string name)
     {
         var normalized = name.Trim().ToLowerInvariant().Replace('-', '_').Replace(' ', '_');

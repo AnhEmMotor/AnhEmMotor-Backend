@@ -60,7 +60,6 @@ public static class CustomerSeeder
                     await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
                 }
 
-                // Tìm động sản phẩm SH để gán xe tránh lỗi hardcode ID
                 var shProduct = await context.Set<Product>()
                     .Include(p => p.ProductVariants)
                     .ThenInclude(pv => pv.ProductVariantColors)
@@ -96,7 +95,6 @@ public static class CustomerSeeder
                             context.Set<Vehicle>().Add(vehicle);
                             await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
-                            // Thêm Lịch sử bảo dưỡng
                             var maintenance = new MaintenanceHistory
                             {
                                 VehicleId = vehicle.Id,
@@ -113,7 +111,6 @@ public static class CustomerSeeder
                             };
                             context.Set<MaintenanceHistory>().Add(maintenance);
 
-                            // Thêm Hợp đồng TC
                             var finance = new FinanceContract
                             {
                                 ContractNumber = "HDTC-" + Guid.NewGuid().ToString().Substring(0, 8).ToUpper(),

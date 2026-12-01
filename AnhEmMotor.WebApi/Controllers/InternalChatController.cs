@@ -15,7 +15,7 @@ using WebAPI.Attributes;
 
 namespace WebAPI.Controllers;
 
-[Route("internal/chat")]
+[Route("[controller]/[action]")]
 [ApiController]
 [Authorize]
 [LocalhostOnly]
@@ -25,7 +25,7 @@ public class InternalChatController(
     IConfiguration configuration,
     IChatRunWriter chatRunWriter) : ControllerBase
 {
-    [HttpPost("context")]
+    [HttpPost]
     public async Task<IActionResult> GetContext([FromBody] ContextRequest request, CancellationToken cancellationToken)
     {
         var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -84,7 +84,7 @@ public class InternalChatController(
             });
     }
 
-    [HttpPost("sessions/{sessionId}/routing-context")]
+    [HttpPost]
     public async Task<IActionResult> UpdateRoutingContext(
         Guid sessionId,
         [FromBody] UpdateRoutingContextRequest request,
@@ -106,7 +106,7 @@ public class InternalChatController(
         return Ok();
     }
 
-    [HttpPost("runs/{runId}/pull-steering")]
+    [HttpPost]
     public async Task<IActionResult> PullSteering(Guid runId, CancellationToken cancellationToken)
     {
         var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);

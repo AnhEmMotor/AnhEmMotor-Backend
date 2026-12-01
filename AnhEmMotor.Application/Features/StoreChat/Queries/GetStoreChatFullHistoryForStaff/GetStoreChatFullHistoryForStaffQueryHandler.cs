@@ -5,10 +5,6 @@ using MediatR;
 
 namespace Application.Features.StoreChat.Queries.GetStoreChatFullHistoryForStaff;
 
-/// <summary>
-/// Lịch sử ĐẦY ĐỦ cho trang quản trị — không lọc theo mốc "khách đã xoá lịch sử" như GetStoreChatHistoryQuery (public),
-/// vì nhân viên cần thấy toàn bộ để nắm ngữ cảnh.
-/// </summary>
 public class GetStoreChatFullHistoryForStaffQueryHandler(IStoreChatReadRepository storeChatReadRepository) : IRequestHandler<GetStoreChatFullHistoryForStaffQuery, Result<List<StoreChatMessageDto>>>
 {
     public async Task<Result<List<StoreChatMessageDto>>> Handle(

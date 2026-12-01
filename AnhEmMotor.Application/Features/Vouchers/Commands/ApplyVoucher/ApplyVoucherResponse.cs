@@ -1,8 +1,5 @@
 namespace Application.Features.Vouchers.Commands.ApplyVoucher;
 
-/// <summary>
-/// Response trả về sau khi áp dụng voucher thành công.
-/// </summary>
 public class ApplyVoucherResponse
 {
     public int OrderVoucherId { get; set; }

@@ -4,9 +4,6 @@ using MediatR;
 
 namespace Application.Features.Vouchers.Commands.RemoveVoucher;
 
-/// <summary>
-/// Command to remove (un-apply) a previously applied voucher from an order.
-/// </summary>
 public class RemoveVoucherCommand : IRequest<Result<RemoveVoucherResponse>>
 {
     public int OrderVoucherId { get; set; }

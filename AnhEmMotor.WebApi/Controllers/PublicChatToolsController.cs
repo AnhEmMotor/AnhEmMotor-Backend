@@ -14,19 +14,13 @@ using WebAPI.Controllers.Base;
 
 namespace WebAPI.Controllers;
 
-/// <summary>
-/// 5 tool đọc dữ liệu công khai-an toàn cho persona "store" của sidecar AI (khách vãng lai, không đăng nhập). Không có
-/// [Authorize]/[HasPermission] — không có nhân viên đứng sau request này, mọi action ở đây là dữ liệu public-safe theo
-/// thiết kế. KHÔNG thêm action nào ngoài danh sách 5 tool ở Stage 02, kể cả khi tiện tay copy từ
-/// InternalChatToolsController — mỗi action mới phải tự hỏi "lộ cho khách xem có sao không".
-/// </summary>
-[Route("internal/chat/tools/store")]
+[Route("[controller]/[action]")]
 [AllowAnonymous]
 [LocalhostOnly]
 [DisableRateLimiting]
 public class PublicChatToolsController(ISender sender) : ApiController
 {
-    [HttpPost("products/search")]
+    [HttpPost]
     public async Task<IActionResult> SearchProducts(
         [FromBody] SearchProductsForChatRequest request,
         CancellationToken cancellationToken)
@@ -38,7 +32,7 @@ public class PublicChatToolsController(ISender sender) : ApiController
         return HandleResult(result);
     }
 
-    [HttpPost("products/detail")]
+    [HttpPost]
     public async Task<IActionResult> GetProductDetail(
         [FromBody] GetProductDetailForChatRequest request,
         CancellationToken cancellationToken)
@@ -50,10 +44,7 @@ public class PublicChatToolsController(ISender sender) : ApiController
         return HandleResult(result);
     }
 
-    /// <summary>
-    /// Không trả số lượng tồn kho chính xác — chỉ trả trạng thái con_hang/sap_het/het_hang.
-    /// </summary>
-    [HttpPost("products/stock")]
+    [HttpPost]
     public async Task<IActionResult> GetProductStock(
         [FromBody] GetProductStockForChatRequest request,
         CancellationToken cancellationToken)
@@ -81,7 +72,7 @@ public class PublicChatToolsController(ISender sender) : ApiController
         return HandleResult(Result<ChatToolEnvelope<ChatProductStockPublicDto>>.Success(publicEnvelope));
     }
 
-    [HttpPost("products/price-list")]
+    [HttpPost]
     public async Task<IActionResult> GetProductPriceList(
         [FromBody] GetProductPriceListForChatRequest request,
         CancellationToken cancellationToken)
@@ -93,7 +84,7 @@ public class PublicChatToolsController(ISender sender) : ApiController
         return HandleResult(result);
     }
 
-    [HttpPost("products/brands")]
+    [HttpPost]
     public async Task<IActionResult> ListBrands(
         [FromBody] ListBrandsForChatRequest request,
         CancellationToken cancellationToken)

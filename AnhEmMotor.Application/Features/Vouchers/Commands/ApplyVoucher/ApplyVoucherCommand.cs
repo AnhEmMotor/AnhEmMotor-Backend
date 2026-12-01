@@ -3,9 +3,6 @@ using MediatR;
 
 namespace Application.Features.Vouchers.Commands.ApplyVoucher;
 
-/// <summary>
-/// Command để áp dụng voucher vào đơn hàng.
-/// </summary>
 public class ApplyVoucherCommand : IRequest<Result<ApplyVoucherResponse>>
 {
     public int VoucherId { get; set; }

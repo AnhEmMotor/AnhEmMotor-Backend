@@ -35,11 +35,6 @@ public class ChatRunWriter(
         return steps.Count == 0 ? null : JsonSerializer.Serialize(steps);
     }
 
-    /// <summary>
-    /// Gộp các event thinking/tool_start/tool_end (theo đúng thứ tự Seq) thành danh sách ChatReasoningStepDto — cùng
-    /// hình dạng "reasoningSteps" mà FE dựng live lúc đang stream. Tách riêng khỏi truy vấn DB để test trực tiếp không
-    /// cần EF InMemory.
-    /// </summary>
     public static List<ChatReasoningStepDto> BuildReasoningSteps(
         IEnumerable<(string Type, string Payload)> events,
         Dictionary<string, string> labelByName)

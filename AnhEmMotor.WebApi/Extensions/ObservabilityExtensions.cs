@@ -8,26 +8,8 @@ using Serilog.Sinks.OpenTelemetry;
 
 namespace WebAPI.Extensions;
 
-/// <summary>
-/// Provides extension methods for configuring OpenTelemetry tracing and metrics with custom service information in an
-/// ASP.NET Core application.
-/// </summary>
-/// <remarks>
-/// This static class contains extension methods that simplify the setup of OpenTelemetry instrumentation and exporting
-/// for services. The extensions are intended to be used during application startup to enable distributed tracing and
-/// metrics collection with minimal configuration. All methods are thread-safe and designed for use in dependency
-/// injection scenarios.
-/// </remarks>
 public static class ObservabilityExtensions
 {
-    /// <summary>
-    /// Adds custom logging using Serilog and Grafana Loki to the service collection.
-    /// </summary>
-    /// <param name="services">The service collection to which logging services will be added.</param>
-    /// <param name="configuration">The application configuration used to retrieve Loki settings.</param>
-    /// <param name="serviceName">The name of the service to be used for logging identification.</param>
-    /// <returns>The same service collection instance with Serilog configured.</returns>
-    /// <exception cref="ArgumentNullException">Thrown if services or configuration is null.</exception>
     public static IServiceCollection AddCustomLogging(
         this IServiceCollection services,
         IConfiguration configuration,
@@ -77,21 +59,6 @@ public static class ObservabilityExtensions
         return services;
     }
 
-    /// <summary>
-    /// Adds OpenTelemetry tracing and metrics to the service collection using the specified configuration, service
-    /// name, and service version.
-    /// </summary>
-    /// <remarks>
-    /// This method configures both tracing and metrics for ASP.NET Core and HTTP client instrumentation, sets up
-    /// resource information, and exports telemetry data using OTLP and Prometheus exporters. The OTLP endpoint is read
-    /// from the configuration key 'OpenTelemetry:OtlpEndpoint'; if not specified, it defaults to
-    /// 'http://localhost:4317'.
-    /// </remarks>
-    /// <param name="services">The service collection to which OpenTelemetry services will be added.</param>
-    /// <param name="configuration">The application configuration used to retrieve OpenTelemetry settings, such as the OTLP endpoint.</param>
-    /// <param name="serviceName">The name of the service to be used for OpenTelemetry resource identification and instrumentation.</param>
-    /// <param name="serviceVersion">The version of the service to be used for OpenTelemetry resource identification.</param>
-    /// <returns>The same service collection instance with OpenTelemetry tracing and metrics configured.</returns>
     public static IServiceCollection AddCustomOpenTelemetry(
         this IServiceCollection services,
         IConfiguration configuration,

@@ -61,7 +61,6 @@ public static class InvoiceSeeder
         var invoices = new List<Invoice>();
         int count = 1;
 
-        // Ensure at least 6 pending, 6 processing, 8 completed, 2 cancelled
         var preAllocatedStatuses = new List<string>
         {
             "pending", "pending", "pending", "pending", "pending", "pending",

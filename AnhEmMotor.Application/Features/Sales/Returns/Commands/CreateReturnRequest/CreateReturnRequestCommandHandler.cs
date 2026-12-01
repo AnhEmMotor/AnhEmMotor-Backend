@@ -42,7 +42,6 @@ public class CreateReturnRequestCommandHandler : IRequestHandler<CreateReturnReq
             return Result<ReturnRequestResponse>.Failure("Chỉ áp dụng cho đơn hàng đã giao (completed).");
         }
 
-        // Check if online (heuristic: ProvinceId is not null or ShippingFee > 0)
         if (order.ProvinceId == null && (order.ShippingFee == null || order.ShippingFee == 0))
         {
             return Result<ReturnRequestResponse>.Failure("Chỉ áp dụng cho đơn hàng online.");

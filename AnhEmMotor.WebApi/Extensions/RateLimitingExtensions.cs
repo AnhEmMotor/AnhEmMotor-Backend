@@ -4,17 +4,8 @@ using System.Threading.RateLimiting;
 
 namespace WebAPI.Extensions;
 
-/// <summary>
-/// Provides extension methods for configuring rate limiting services.
-/// </summary>
 public static class RateLimitingExtensions
 {
-    /// <summary>
-    /// Adds rate limiting services to the specified <see cref="IServiceCollection" />. Loopback (localhost) requests
-    /// are excluded from rate limiting.
-    /// </summary>
-    /// <param name="services">The service collection to add rate limiting to.</param>
-    /// <returns>The same <see cref="IServiceCollection" /> for chaining.</returns>
     public static IServiceCollection AddRateLimitingServices(this IServiceCollection services)
     {
         services.Configure<ForwardedHeadersOptions>(

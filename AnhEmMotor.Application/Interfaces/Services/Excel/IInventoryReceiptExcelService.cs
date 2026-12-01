@@ -34,10 +34,6 @@ public interface IInventoryReceiptExcelService
 
     public byte[] BuildImportTemplate(IReadOnlyList<PurchaseRequestItem> items);
 
-    /// <summary>
-    /// Returns null when the uploaded file has no worksheet at all; returns an empty list when the worksheet has no
-    /// data rows.
-    /// </summary>
     public IReadOnlyList<InventoryReceiptImportRow>? ParseImportRows(byte[] fileBytes);
 
     public (byte[] WithoutReason, byte[] WithReason) BuildImportErrorReports(
