@@ -1,4 +1,5 @@
 using Application.Behaviors;
+using Application.Mapper;
 using Application.Sieve;
 using FluentValidation;
 using Mapster;
@@ -26,6 +27,7 @@ public static class DependencyInjection
         services.AddSingleton(config);
         services.AddScoped<IMapper, ServiceMapper>();
         services.AddScoped<ISieveProcessor, CustomSieveProcessor>();
+        services.AddAutoMapper(typeof(AutoMapperProfile));
         return services;
     }
 }

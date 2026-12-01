@@ -178,6 +178,8 @@ public static class DependencyInjection
                 .AsImplementedInterfaces()
                 .WithScopedLifetime());
         services.AddHostedService<SupplierContractExpiryWorker>();
+        services.AddScoped<IS_Brand, S_Brand>();
+        services.AddScoped<IS_Banner, S_Banner>();
         return services;
     }
 }

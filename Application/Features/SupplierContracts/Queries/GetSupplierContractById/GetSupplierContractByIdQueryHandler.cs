@@ -14,19 +14,11 @@ public class GetSupplierContractByIdQueryHandler(ISupplierContractReadRepository
         GetSupplierContractByIdQuery request,
         CancellationToken cancellationToken)
     {
-        try
+        var entity = await repository.GetByIdAsync(request.Id, cancellationToken, DataFetchMode.All).ConfigureAwait(false);
+        if (entity == null)
         {
-            var entity = await repository.GetByIdAsync(request.Id, cancellationToken, DataFetchMode.All).ConfigureAwait(false);
-            if (entity == null)
-            {
-                return Result<SupplierContractDetailResponse>.Failure("Supplier contract not found.");
-            }
-            return entity.Adapt<SupplierContractDetailResponse>();
+            return Result<SupplierContractDetailResponse>.Failure("Supplier contract not found.");
         }
-        catch (Exception ex)
-        {
-            System.IO.File.WriteAllText("D:\\backend_error.txt", ex.ToString());
-            throw;
-        }
+        return entity.Adapt<SupplierContractDetailResponse>();
     }
 }

@@ -1,6 +1,7 @@
 using Application.ApiContracts.Client.Invoices;
 using Application.Interfaces.Repositories.Invoice;
 using MediatR;
+using Microsoft.Extensions.Configuration;
 using System;
 using System.Linq;
 
@@ -33,10 +34,12 @@ namespace Application.Features.Client.Invoices
     public class GetInvoiceDetailHandler : IRequestHandler<GetInvoiceDetailQuery, InvoiceDetailResponse?>
     {
         private readonly IInvoiceReadRepository _repository;
+        private readonly IConfiguration _configuration;
 
-        public GetInvoiceDetailHandler(IInvoiceReadRepository repository)
+        public GetInvoiceDetailHandler(IInvoiceReadRepository repository, IConfiguration configuration)
         {
             _repository = repository;
+            _configuration = configuration;
         }
 
         public async Task<InvoiceDetailResponse?> Handle(
@@ -46,6 +49,7 @@ namespace Application.Features.Client.Invoices
             var invoice = await _repository.GetByIdAsync(request.Id, cancellationToken);
             if (invoice == null)
                 return null;
+            var storageBaseUrl = (_configuration["Storage:BaseUrl"] ?? "https://storage.anhemmotor.vn").TrimEnd('/');
             return new InvoiceDetailResponse(
                 invoice.Id,
                 invoice.InvoiceNumber,
@@ -55,7 +59,7 @@ namespace Application.Features.Client.Invoices
                 {
                     new InvoiceItemDto(invoice.Type, 1, invoice.TotalAmount, invoice.TotalAmount)
                 },
-                $"https://storage.anhmmotor.vn/invoices/{invoice.InvoiceNumber.ToLower()}.pdf");
+                $"{storageBaseUrl}/invoices/{invoice.InvoiceNumber.ToLower()}.pdf");
         }
     }
 }

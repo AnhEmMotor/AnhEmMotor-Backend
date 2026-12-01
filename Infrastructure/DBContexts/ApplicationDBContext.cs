@@ -805,10 +805,8 @@ public class ApplicationDBContext : IdentityDbContext<ApplicationUser, Applicati
             var result = await base.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             return result;
         }
-        catch (Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException ex)
+        catch (Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException)
         {
-            var entryTypes = string.Join(", ", ex.Entries.Select(e => e.Entity.GetType().Name));
-            Console.WriteLine($"[CONCURRENCY ERROR] Exception for entity types: {entryTypes}");
             throw;
         }
     }
