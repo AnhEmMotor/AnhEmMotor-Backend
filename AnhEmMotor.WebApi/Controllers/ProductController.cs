@@ -171,9 +171,7 @@ public class ProductController(ISender sender) : ApiController
     [HttpGet]
     [RequiresAnyPermissions(Permissions.Order.OrderManagement.Edit, Permissions.Order.OrderManagement.Create)]
     [ProducesResponseType(typeof(PagedResult<ProductVariantLiteResponseForOutput>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetActiveVariantLiteProductsForOutputAsync(
-        [FromQuery] SieveModel request,
-        CancellationToken cancellationToken = default)
+    public async Task<IActionResult> GetActiveVariantLiteProductsForOutputAsync([FromQuery] SieveModel request,CancellationToken cancellationToken = default)
     {
         var query = GetActiveVariantLiteListForOutputQuery.FromRequest(request);
         var result = await sender.Send(query, cancellationToken).ConfigureAwait(false);
