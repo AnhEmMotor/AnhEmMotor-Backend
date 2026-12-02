@@ -1,81 +1,10 @@
-using Application.Features.ChatTools.Commands.CreatePurchaseRequestForChat;
-using Application.Features.ChatTools.Queries.CalculateShippingFeeForChat;
-using Application.Features.ChatTools.Queries.GetActiveShipmentsForChat;
-using Application.Features.ChatTools.Queries.GetCommissionRecordsForChat;
-using Application.Features.ChatTools.Queries.GetConversionToolsForChat;
-using Application.Features.ChatTools.Queries.GetCustomerProfileForChat;
-using Application.Features.ChatTools.Queries.GetDashboardOverviewForChat;
-using Application.Features.ChatTools.Queries.GetDebtLogsMissingProofsForChat;
-using Application.Features.ChatTools.Queries.GetEmployeeKpiForChat;
-using Application.Features.ChatTools.Queries.GetFulfillmentOrdersForChat;
-using Application.Features.ChatTools.Queries.GetGa4TrafficForChat;
-using Application.Features.ChatTools.Queries.GetInventoryLedgerForChat;
-using Application.Features.ChatTools.Queries.GetInventoryReceiptDetailForChat;
-using Application.Features.ChatTools.Queries.GetInventoryReportForChat;
-using Application.Features.ChatTools.Queries.GetLeadDetailForChat;
-using Application.Features.ChatTools.Queries.GetLeadPipelineForChat;
-using Application.Features.ChatTools.Queries.GetLogisticsDashboardForChat;
-using Application.Features.ChatTools.Queries.GetLowStockProductsForChat;
-using Application.Features.ChatTools.Queries.GetLoyaltyMembersForChat;
-using Application.Features.ChatTools.Queries.GetOrderStatisticsForChat;
-using Application.Features.ChatTools.Queries.GetOrderStatusForChat;
-using Application.Features.ChatTools.Queries.GetPayrollSummaryForChat;
-using Application.Features.ChatTools.Queries.GetPnlReportForChat;
-using Application.Features.ChatTools.Queries.GetProductDetailForChat;
-using Application.Features.ChatTools.Queries.GetProductPriceListForChat;
-using Application.Features.ChatTools.Queries.GetProductStockForChat;
-using Application.Features.ChatTools.Queries.GetPurchaseRequestDetailForChat;
-using Application.Features.ChatTools.Queries.GetRecentTransactionsForChat;
-using Application.Features.ChatTools.Queries.GetRepairOrderDetailForChat;
-using Application.Features.ChatTools.Queries.GetRevenueAnalysisForChat;
-using Application.Features.ChatTools.Queries.GetRevenueByCategoryForChat;
-using Application.Features.ChatTools.Queries.GetSalesReportForChat;
-using Application.Features.ChatTools.Queries.GetSalesSummaryForChat;
-using Application.Features.ChatTools.Queries.GetShipmentTrackingForChat;
-using Application.Features.ChatTools.Queries.GetStaffPerformanceForChat;
-using Application.Features.ChatTools.Queries.GetStoreSettingsForChat;
-using Application.Features.ChatTools.Queries.GetSupplierDebtDetailForChat;
-using Application.Features.ChatTools.Queries.GetSupplierPricesForVariantForChat;
-using Application.Features.ChatTools.Queries.GetSupplierStatisticsForChat;
-using Application.Features.ChatTools.Queries.GetSuppliersWithDebtForChat;
-using Application.Features.ChatTools.Queries.GetTopSellingForChat;
-using Application.Features.ChatTools.Queries.GetVehiclePortfolioForChat;
-using Application.Features.ChatTools.Queries.GetWarehouseReportForChat;
-using Application.Features.ChatTools.Queries.GetWarrantyClaimDetailForChat;
-using Application.Features.ChatTools.Queries.GetWarrantyTermsForChat;
-using Application.Features.ChatTools.Queries.GetWorkshopDashboardForChat;
-using Application.Features.ChatTools.Queries.ListBookingAppointmentsForChat;
-using Application.Features.ChatTools.Queries.ListBookingsForChat;
-using Application.Features.ChatTools.Queries.ListBrandsForChat;
-using Application.Features.ChatTools.Queries.ListCategoriesForChat;
-using Application.Features.ChatTools.Queries.ListContactsForChat;
-using Application.Features.ChatTools.Queries.ListEmployeesForChat;
-using Application.Features.ChatTools.Queries.ListExpensesForChat;
-using Application.Features.ChatTools.Queries.ListFinanceContractsForChat;
-using Application.Features.ChatTools.Queries.ListInventoryReceiptsForChat;
-using Application.Features.ChatTools.Queries.ListNewsForChat;
-using Application.Features.ChatTools.Queries.ListOrdersForChat;
-using Application.Features.ChatTools.Queries.ListPurchaseInvoicesForChat;
-using Application.Features.ChatTools.Queries.ListPurchaseRequestsForChat;
-using Application.Features.ChatTools.Queries.ListRepairOrdersForChat;
-using Application.Features.ChatTools.Queries.ListSalesContractsForChat;
-using Application.Features.ChatTools.Queries.ListServicesForChat;
-using Application.Features.ChatTools.Queries.ListSupplierContractsForChat;
-using Application.Features.ChatTools.Queries.ListUsersAndRolesForChat;
-using Application.Features.ChatTools.Queries.ListVouchersForChat;
-using Application.Features.ChatTools.Queries.ListWarrantyClaimsForChat;
-using Application.Features.ChatTools.Queries.ListWorkshopPaymentsForChat;
-using Application.Features.ChatTools.Queries.SearchCustomersForChat;
-using Application.Features.ChatTools.Queries.SearchProductsForChat;
-using Application.Features.ChatTools.Queries.SearchSuppliersForChat;
-using Application.Interfaces.Services;
+using Application.Models.Request;
 using Domain.Constants.Permission;
 using Infrastructure.Authorization.Attribute;
-using MediatR;
+using Infrastructure.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
-using System.Text.Json;
 using WebAPI.Controllers.Base;
 
 namespace WebAPI.Controllers;
@@ -84,1431 +13,588 @@ namespace WebAPI.Controllers;
 [Authorize]
 [Attributes.LocalhostOnly]
 [DisableRateLimiting]
-public class InternalChatToolsController(ISender sender, IChatToolCatalogProvider catalogProvider) : ApiController
+public class InternalChatToolsController : ApiController
 {
+    private readonly IS_InternalChatTools _s_InternalChatTools;
+
+    public InternalChatToolsController(IS_InternalChatTools internalChatToolsService)
+    {
+        _s_InternalChatTools = internalChatToolsService;
+    }
+
     [HttpGet]
     [AllowAnonymous]
     public IActionResult GetManifest()
     {
-        var tools = catalogProvider.GetCatalog().Where(t => t.Status == "active").Select(t => t.Name).ToList();
+        var tools = _s_InternalChatTools.GetActiveTools();
         var buildId = typeof(InternalChatToolsController).Assembly.GetName().Version?.ToString() ?? "dev";
         return Ok(new { tools, buildId });
     }
 
     [HttpPost]
     [HasPermission(Permissions.Order.ProductManagement.View)]
-    public async Task<IActionResult> SearchProducts(
-        [FromBody] SearchProductsForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> SearchProducts([FromBody] SearchProductsForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(
-            new SearchProductsForChatQuery { Keyword = request.Keyword, Limit = request.Limit },
-            cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.SearchProducts(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Warehouse.ProductManagement.View)]
-    public async Task<IActionResult> GetProductStock(
-        [FromBody] GetProductStockForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetProductStock([FromBody] GetProductStockForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(
-            new GetProductStockForChatQuery { ProductId = request.ProductId, Limit = request.Limit },
-            cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.GetProductStock(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Warehouse.ProductManagement.View)]
-    public async Task<IActionResult> GetLowStockProducts(
-        [FromBody] GetLowStockProductsForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetLowStockProducts([FromBody] GetLowStockProductsForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new GetLowStockProductsForChatQuery { Limit = request.Limit }, cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.GetLowStockProducts(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Order.OrderManagement.View)]
-    public async Task<IActionResult> GetOrderStatus(
-        [FromBody] GetOrderStatusForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetOrderStatus([FromBody] GetOrderStatusForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new GetOrderStatusForChatQuery { Keyword = request.Keyword }, cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.GetOrderStatus(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Admin.DashboardManagement.View)]
-    public async Task<IActionResult> GetSalesSummary(
-        [FromBody] GetSalesSummaryForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetSalesSummary([FromBody] GetSalesSummaryForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(
-            new GetSalesSummaryForChatQuery
-            {
-                FromDate = request.FromDate,
-                ToDate = request.ToDate,
-                Limit = request.Limit
-            },
-            cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.GetSalesSummary(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Admin.DashboardManagement.View)]
-    public async Task<IActionResult> GetTopSelling(
-        [FromBody] GetTopSellingForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetTopSelling([FromBody] GetTopSellingForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(
-            new GetTopSellingForChatQuery
-            {
-                FromDate = request.FromDate,
-                ToDate = request.ToDate,
-                Limit = request.Limit
-            },
-            cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.GetTopSelling(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Admin.DashboardManagement.View)]
-    public async Task<IActionResult> GetGa4Traffic(
-        [FromBody] GetGa4TrafficForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetGa4Traffic([FromBody] GetGa4TrafficForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(
-            new GetGa4TrafficForChatQuery
-            {
-                FromDate = request.FromDate,
-                ToDate = request.ToDate,
-                Breakdown = request.Breakdown,
-                Limit = request.Limit
-            },
-            cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.GetGa4Traffic(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Order.ProductManagement.View)]
-    public async Task<IActionResult> GetProductDetail(
-        [FromBody] GetProductDetailForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetProductDetail([FromBody] GetProductDetailForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(
-            new GetProductDetailForChatQuery { ProductId = request.ProductId },
-            cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.GetProductDetail(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Warehouse.InventoryReportManagement.View)]
-    public async Task<IActionResult> GetInventoryReport(
-        [FromBody] GetInventoryReportForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetInventoryReport([FromBody] GetInventoryReportForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(
-            new GetInventoryReportForChatQuery
-            {
-                Limit = request.Limit,
-                SearchTerm = request.SearchTerm,
-                Month = request.Month,
-                Year = request.Year
-            },
-            cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.GetInventoryReport(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Order.OrderManagement.View)]
-    public async Task<IActionResult> ListOrders(
-        [FromBody] ListOrdersForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> ListOrders([FromBody] ListOrdersForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(
-            new ListOrdersForChatQuery
-            {
-                FromDate = request.FromDate,
-                ToDate = request.ToDate,
-                StatusId = request.StatusId,
-                Limit = request.Limit
-            },
-            cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.ListOrders(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Order.OrderManagement.View)]
-    public async Task<IActionResult> GetOrderStatistics(
-        [FromBody] GetOrderStatisticsForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetOrderStatistics([FromBody] GetOrderStatisticsForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(
-            new GetOrderStatisticsForChatQuery { FromDate = request.FromDate, ToDate = request.ToDate },
-            cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.GetOrderStatistics(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Order.CustomerManagement.View)]
-    public async Task<IActionResult> GetCustomerProfile(
-        [FromBody] GetCustomerProfileForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetCustomerProfile([FromBody] GetCustomerProfileForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(
-            new GetCustomerProfileForChatQuery { CustomerId = request.CustomerId },
-            cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.GetCustomerProfile(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Order.CustomerManagement.View)]
-    public async Task<IActionResult> SearchCustomers(
-        [FromBody] SearchCustomersForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> SearchCustomers([FromBody] SearchCustomersForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(
-            new SearchCustomersForChatQuery { Keyword = request.Keyword, Limit = request.Limit },
-            cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.SearchCustomers(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Factory.RepairOrderManagement.View)]
-    public async Task<IActionResult> ListRepairOrders(
-        [FromBody] ListRepairOrdersForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> ListRepairOrders([FromBody] ListRepairOrdersForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new ListRepairOrdersForChatQuery { Limit = request.Limit }, cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.ListRepairOrders(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Factory.RepairOrderManagement.View)]
-    public async Task<IActionResult> GetRepairOrderDetail(
-        [FromBody] GetRepairOrderDetailForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetRepairOrderDetail([FromBody] GetRepairOrderDetailForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(
-            new GetRepairOrderDetailForChatQuery { Keyword = request.Keyword },
-            cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.GetRepairOrderDetail(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Factory.RepairOrderManagement.View)]
-    public async Task<IActionResult> ListWarrantyClaims(
-        [FromBody] ListWarrantyClaimsForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> ListWarrantyClaims([FromBody] ListWarrantyClaimsForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(
-            new ListWarrantyClaimsForChatQuery { StatusId = request.StatusId, Limit = request.Limit },
-            cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.ListWarrantyClaims(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Accountant.DashboardManagement.View)]
-    public async Task<IActionResult> GetPnlReport(
-        [FromBody] GetPnlReportForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetPnlReport([FromBody] GetPnlReportForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(
-            new GetPnlReportForChatQuery { FromDate = request.FromDate, ToDate = request.ToDate },
-            cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.GetPnlReport(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Accountant.DebtPaymentManagement.View)]
-    public async Task<IActionResult> GetSuppliersWithDebt(
-        [FromBody] GetSuppliersWithDebtForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetSuppliersWithDebt([FromBody] GetSuppliersWithDebtForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(
-            new GetSuppliersWithDebtForChatQuery { Limit = request.Limit },
-            cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.GetSuppliersWithDebt(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Order.OrderManagement.View)]
-    public async Task<IActionResult> GetShipmentTracking(
-        [FromBody] GetShipmentTrackingForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetShipmentTracking([FromBody] GetShipmentTrackingForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(
-            new GetShipmentTrackingForChatQuery { Keyword = request.Keyword },
-            cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.GetShipmentTracking(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Admin.DashboardManagement.View)]
-    public async Task<IActionResult> GetDashboardOverview(
-        [FromBody] GetDashboardOverviewForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetDashboardOverview([FromBody] GetDashboardOverviewForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new GetDashboardOverviewForChatQuery(), cancellationToken).ConfigureAwait(false);
+        var result = await _s_InternalChatTools.GetDashboardOverview(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Factory.BookingAppointmentManagement.View)]
-    public async Task<IActionResult> ListBookingAppointments(
-        [FromBody] ListBookingAppointmentsForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> ListBookingAppointments([FromBody] ListBookingAppointmentsForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(
-            new ListBookingAppointmentsForChatQuery
-            {
-                FromDate = request.FromDate,
-                ToDate = request.ToDate,
-                Limit = request.Limit
-            },
-            cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.ListBookingAppointments(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Order.ProductManagement.View)]
-    public async Task<IActionResult> GetProductPriceList(
-        [FromBody] GetProductPriceListForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetProductPriceList([FromBody] GetProductPriceListForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(
-            new GetProductPriceListForChatQuery { Keyword = request.Keyword, Limit = request.Limit },
-            cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.GetProductPriceList(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Warehouse.ProductManagement.View)]
-    public async Task<IActionResult> ListBrands(
-        [FromBody] ListBrandsForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> ListBrands([FromBody] ListBrandsForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new ListBrandsForChatQuery { Limit = request.Limit }, cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.ListBrands(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Warehouse.ProductManagement.View)]
-    public async Task<IActionResult> ListCategories(
-        [FromBody] ListCategoriesForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> ListCategories([FromBody] ListCategoriesForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new ListCategoriesForChatQuery { Limit = request.Limit }, cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.ListCategories(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Warehouse.SupplierManagement.View)]
-    public async Task<IActionResult> GetSupplierPricesForVariant(
-        [FromBody] GetSupplierPricesForVariantForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetSupplierPricesForVariant([FromBody] GetSupplierPricesForVariantForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(
-            new GetSupplierPricesForVariantForChatQuery { VariantId = request.VariantId, Limit = request.Limit },
-            cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.GetSupplierPricesForVariant(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Warehouse.SupplierManagement.View)]
-    public async Task<IActionResult> SearchSuppliers(
-        [FromBody] SearchSuppliersForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> SearchSuppliers([FromBody] SearchSuppliersForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(
-            new SearchSuppliersForChatQuery { Keyword = request.Keyword, Limit = request.Limit },
-            cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.SearchSuppliers(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Warehouse.SupplierManagement.View)]
-    public async Task<IActionResult> GetSupplierStatistics(
-        [FromBody] GetSupplierStatisticsForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetSupplierStatistics([FromBody] GetSupplierStatisticsForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new GetSupplierStatisticsForChatQuery(), cancellationToken).ConfigureAwait(false);
+        var result = await _s_InternalChatTools.GetSupplierStatistics(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Warehouse.LedgerManagement.View)]
-    public async Task<IActionResult> GetInventoryLedger(
-        [FromBody] GetInventoryLedgerForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetInventoryLedger([FromBody] GetInventoryLedgerForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(
-            new GetInventoryLedgerForChatQuery
-            {
-                ProductId = request.ProductId,
-                VariantId = request.VariantId,
-                FromDate = request.FromDate,
-                ToDate = request.ToDate,
-                Limit = request.Limit
-            },
-            cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.GetInventoryLedger(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Warehouse.ReceiptManagement.View)]
-    public async Task<IActionResult> ListInventoryReceipts(
-        [FromBody] ListInventoryReceiptsForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> ListInventoryReceipts([FromBody] ListInventoryReceiptsForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(
-            new ListInventoryReceiptsForChatQuery
-            {
-                FromDate = request.FromDate,
-                ToDate = request.ToDate,
-                Limit = request.Limit
-            },
-            cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.ListInventoryReceipts(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Warehouse.ReceiptManagement.View)]
-    public async Task<IActionResult> GetInventoryReceiptDetail(
-        [FromBody] GetInventoryReceiptDetailForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetInventoryReceiptDetail([FromBody] GetInventoryReceiptDetailForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(
-            new GetInventoryReceiptDetailForChatQuery { Keyword = request.Keyword },
-            cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.GetInventoryReceiptDetail(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Warehouse.PurchaseRequestManagement.View)]
-    public async Task<IActionResult> ListPurchaseRequests(
-        [FromBody] ListPurchaseRequestsForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> ListPurchaseRequests([FromBody] ListPurchaseRequestsForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(
-            new ListPurchaseRequestsForChatQuery { StatusId = request.StatusId, Limit = request.Limit },
-            cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.ListPurchaseRequests(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Warehouse.PurchaseRequestManagement.View)]
-    public async Task<IActionResult> GetPurchaseRequestDetail(
-        [FromBody] GetPurchaseRequestDetailForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetPurchaseRequestDetail([FromBody] GetPurchaseRequestDetailForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(
-            new GetPurchaseRequestDetailForChatQuery { Keyword = request.Keyword },
-            cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.GetPurchaseRequestDetail(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Admin.DashboardManagement.View)]
-    public async Task<IActionResult> GetRevenueByCategory(
-        [FromBody] GetRevenueByCategoryForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetRevenueByCategory([FromBody] GetRevenueByCategoryForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(
-            new GetRevenueByCategoryForChatQuery
-            {
-                FromDate = request.FromDate,
-                ToDate = request.ToDate,
-                Limit = request.Limit
-            },
-            cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.GetRevenueByCategory(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Order.OrderManagement.View)]
-    public async Task<IActionResult> GetSalesReport(
-        [FromBody] GetSalesReportForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetSalesReport([FromBody] GetSalesReportForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(
-            new GetSalesReportForChatQuery
-            {
-                FromDate = request.FromDate,
-                ToDate = request.ToDate,
-                Limit = request.Limit
-            },
-            cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.GetSalesReport(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Accountant.DashboardManagement.View)]
-    public async Task<IActionResult> GetRecentTransactions(
-        [FromBody] GetRecentTransactionsForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetRecentTransactions([FromBody] GetRecentTransactionsForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(
-            new GetRecentTransactionsForChatQuery { Limit = request.Limit },
-            cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.GetRecentTransactions(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Order.ContractManagement.View)]
-    public async Task<IActionResult> ListSalesContracts(
-        [FromBody] ListSalesContractsForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> ListSalesContracts([FromBody] ListSalesContractsForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(
-            new ListSalesContractsForChatQuery { StatusId = request.StatusId, Limit = request.Limit },
-            cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.ListSalesContracts(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Admin.FinanceContractManagement.View)]
-    public async Task<IActionResult> ListFinanceContracts(
-        [FromBody] ListFinanceContractsForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> ListFinanceContracts([FromBody] ListFinanceContractsForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(
-            new ListFinanceContractsForChatQuery { StatusId = request.StatusId, Limit = request.Limit },
-            cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.ListFinanceContracts(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Accountant.SupplierContractManagement.View)]
-    public async Task<IActionResult> ListSupplierContracts(
-        [FromBody] ListSupplierContractsForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> ListSupplierContracts([FromBody] ListSupplierContractsForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(
-            new ListSupplierContractsForChatQuery { StatusId = request.StatusId, Limit = request.Limit },
-            cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.ListSupplierContracts(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Marketing.CustomerVoucherManagement.View)]
-    public async Task<IActionResult> ListVouchers(
-        [FromBody] ListVouchersForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> ListVouchers([FromBody] ListVouchersForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new ListVouchersForChatQuery { Limit = request.Limit }, cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.ListVouchers(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Marketing.LeadManagement.View)]
-    public async Task<IActionResult> GetLeadPipeline(
-        [FromBody] GetLeadPipelineForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetLeadPipeline([FromBody] GetLeadPipelineForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new GetLeadPipelineForChatQuery { Limit = request.Limit }, cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.GetLeadPipeline(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Marketing.LeadManagement.View)]
-    public async Task<IActionResult> GetLeadDetail(
-        [FromBody] GetLeadDetailForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetLeadDetail([FromBody] GetLeadDetailForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new GetLeadDetailForChatQuery { Keyword = request.Keyword }, cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.GetLeadDetail(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Marketing.ContactManagement.View)]
-    public async Task<IActionResult> ListContacts(
-        [FromBody] ListContactsForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> ListContacts([FromBody] ListContactsForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new ListContactsForChatQuery { Limit = request.Limit }, cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.ListContacts(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Marketing.CustomerCareManagement.View)]
-    public async Task<IActionResult> GetLoyaltyMembers(
-        [FromBody] GetLoyaltyMembersForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetLoyaltyMembers([FromBody] GetLoyaltyMembersForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new GetLoyaltyMembersForChatQuery { Limit = request.Limit }, cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.GetLoyaltyMembers(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Factory.RepairOrderManagement.View)]
-    public async Task<IActionResult> GetWarrantyClaimDetail(
-        [FromBody] GetWarrantyClaimDetailForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetWarrantyClaimDetail([FromBody] GetWarrantyClaimDetailForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(
-            new GetWarrantyClaimDetailForChatQuery { Keyword = request.Keyword },
-            cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.GetWarrantyClaimDetail(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Factory.RepairOrderManagement.View)]
-    public async Task<IActionResult> GetWarrantyTerms(
-        [FromBody] GetWarrantyTermsForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetWarrantyTerms([FromBody] GetWarrantyTermsForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new GetWarrantyTermsForChatQuery { Limit = request.Limit }, cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.GetWarrantyTerms(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Factory.RepairOrderManagement.View)]
-    public async Task<IActionResult> ListWorkshopPayments(
-        [FromBody] ListWorkshopPaymentsForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> ListWorkshopPayments([FromBody] ListWorkshopPaymentsForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(
-            new ListWorkshopPaymentsForChatQuery { Limit = request.Limit },
-            cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.ListWorkshopPayments(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Factory.BookingManagement.View)]
-    public async Task<IActionResult> ListBookings(
-        [FromBody] ListBookingsForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> ListBookings([FromBody] ListBookingsForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new ListBookingsForChatQuery { Limit = request.Limit }, cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.ListBookings(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Factory.RepairOrderManagement.View)]
-    public async Task<IActionResult> ListServices(
-        [FromBody] ListServicesForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> ListServices([FromBody] ListServicesForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new ListServicesForChatQuery { Limit = request.Limit }, cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.ListServices(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Factory.DashboardManagement.View)]
-    public async Task<IActionResult> GetWorkshopDashboard(
-        [FromBody] GetWorkshopDashboardForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetWorkshopDashboard([FromBody] GetWorkshopDashboardForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(
-            new GetWorkshopDashboardForChatQuery { FromDate = request.FromDate, ToDate = request.ToDate },
-            cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.GetWorkshopDashboard(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Factory.CustomerManagement.View)]
-    public async Task<IActionResult> GetVehiclePortfolio(
-        [FromBody] GetVehiclePortfolioForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetVehiclePortfolio([FromBody] GetVehiclePortfolioForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new GetVehiclePortfolioForChatQuery { Limit = request.Limit }, cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.GetVehiclePortfolio(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Admin.EmployeeManagement.View)]
-    public async Task<IActionResult> ListEmployees(
-        [FromBody] ListEmployeesForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> ListEmployees([FromBody] ListEmployeesForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(
-            new ListEmployeesForChatQuery { Keyword = request.Keyword, Limit = request.Limit },
-            cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.ListEmployees(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Admin.EmployeeManagement.View)]
-    public async Task<IActionResult> GetEmployeeKpi(
-        [FromBody] GetEmployeeKpiForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetEmployeeKpi([FromBody] GetEmployeeKpiForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new GetEmployeeKpiForChatQuery(request.EmployeeId), cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.GetEmployeeKpi(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Admin.DashboardManagement.View)]
-    public async Task<IActionResult> GetStaffPerformance(
-        [FromBody] GetStaffPerformanceForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetStaffPerformance([FromBody] GetStaffPerformanceForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(
-            new GetStaffPerformanceForChatQuery
-            {
-                FromDate = request.FromDate,
-                ToDate = request.ToDate,
-                Limit = request.Limit
-            },
-            cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.GetStaffPerformance(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Admin.DashboardManagement.View)]
-    public async Task<IActionResult> GetWarehouseReport(
-        [FromBody] GetWarehouseReportForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetWarehouseReport([FromBody] GetWarehouseReportForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(
-            new GetWarehouseReportForChatQuery { FromDate = request.FromDate, ToDate = request.ToDate },
-            cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.GetWarehouseReport(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Admin.DashboardManagement.View)]
-    public async Task<IActionResult> GetRevenueAnalysis(
-        [FromBody] GetRevenueAnalysisForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetRevenueAnalysis([FromBody] GetRevenueAnalysisForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(
-            new GetRevenueAnalysisForChatQuery { FromDate = request.FromDate, ToDate = request.ToDate },
-            cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.GetRevenueAnalysis(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Accountant.DebtPaymentManagement.View)]
-    public async Task<IActionResult> GetSupplierDebtDetail(
-        [FromBody] GetSupplierDebtDetailForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetSupplierDebtDetail([FromBody] GetSupplierDebtDetailForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(
-            new GetSupplierDebtDetailForChatQuery { SupplierId = request.SupplierId, Limit = request.Limit },
-            cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.GetSupplierDebtDetail(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Accountant.DashboardManagement.View)]
-    public async Task<IActionResult> ListExpenses(
-        [FromBody] ListExpensesForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> ListExpenses([FromBody] ListExpensesForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new ListExpensesForChatQuery { Limit = request.Limit }, cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.ListExpenses(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Warehouse.ReceiptManagement.View)]
-    public async Task<IActionResult> ListPurchaseInvoices(
-        [FromBody] ListPurchaseInvoicesForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> ListPurchaseInvoices([FromBody] ListPurchaseInvoicesForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(
-            new ListPurchaseInvoicesForChatQuery { Limit = request.Limit },
-            cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.ListPurchaseInvoices(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Order.OrderManagement.View)]
-    public async Task<IActionResult> GetActiveShipments(
-        [FromBody] GetActiveShipmentsForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetActiveShipments([FromBody] GetActiveShipmentsForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new GetActiveShipmentsForChatQuery { Limit = request.Limit }, cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.GetActiveShipments(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Order.OrderManagement.View)]
-    public async Task<IActionResult> GetLogisticsDashboard(
-        [FromBody] GetLogisticsDashboardForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetLogisticsDashboard([FromBody] GetLogisticsDashboardForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(
-            new GetLogisticsDashboardForChatQuery { Range = request.Range },
-            cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.GetLogisticsDashboard(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Order.OrderManagement.View)]
-    public async Task<IActionResult> GetFulfillmentOrders(
-        [FromBody] GetFulfillmentOrdersForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetFulfillmentOrders([FromBody] GetFulfillmentOrdersForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(
-            new GetFulfillmentOrdersForChatQuery
-            {
-                Status = request.Status,
-                Carrier = request.Carrier,
-                FromDate = request.FromDate,
-                ToDate = request.ToDate,
-                Limit = request.Limit
-            },
-            cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.GetFulfillmentOrders(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Order.OrderManagement.View)]
-    public async Task<IActionResult> CalculateShippingFee(
-        [FromBody] CalculateShippingFeeForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> CalculateShippingFee([FromBody] CalculateShippingFeeForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(
-            new CalculateShippingFeeForChatQuery
-            {
-                ProvinceId = request.ProvinceId,
-                WardId = request.WardId,
-                ProductVariantId = request.ProductVariantId,
-                Quantity = request.Quantity
-            },
-            cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.CalculateShippingFee(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Warehouse.PurchaseRequestManagement.Create)]
-    public async Task<IActionResult> CreatePurchaseRequest(
-        [FromBody] CreatePurchaseRequestForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> CreatePurchaseRequest([FromBody] CreatePurchaseRequestForChatRequest request, CancellationToken cancellationToken)
     {
-        var items = JsonSerializer.Deserialize<List<ChatCreatePurchaseRequestItemInput>>(
-                request.ItemsJson,
-                JsonSerializerOptions.Web) ??
-            [];
-        var result = await sender.Send(
-            new CreatePurchaseRequestForChatCommand { Items = items, Note = request.Note },
-            cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.CreatePurchaseRequest(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Marketing.NewsManagement.View)]
-    public async Task<IActionResult> ListNews(
-        [FromBody] ListNewsForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> ListNews([FromBody] ListNewsForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new ListNewsForChatQuery { Limit = request.Limit }, cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.ListNews(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Accountant.DebtPaymentManagement.View)]
-    public async Task<IActionResult> GetDebtLogsMissingProofs(
-        [FromBody] GetDebtLogsMissingProofsForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetDebtLogsMissingProofs([FromBody] GetDebtLogsMissingProofsForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(
-            new GetDebtLogsMissingProofsForChatQuery { Limit = request.Limit },
-            cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.GetDebtLogsMissingProofs(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
-    public async Task<IActionResult> GetConversionTools(
-        [FromBody] GetConversionToolsForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetConversionTools([FromBody] GetConversionToolsForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new GetConversionToolsForChatQuery { Limit = request.Limit }, cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.GetConversionTools(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Admin.PayrollManagement.View)]
-    public async Task<IActionResult> GetPayrollSummary(
-        [FromBody] GetPayrollSummaryForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetPayrollSummary([FromBody] GetPayrollSummaryForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(
-            new GetPayrollSummaryForChatQuery
-            {
-                EmployeeId = request.EmployeeId,
-                Month = request.Month,
-                Year = request.Year,
-                Limit = request.Limit
-            },
-            cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.GetPayrollSummary(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Admin.PayrollManagement.View)]
-    public async Task<IActionResult> GetCommissionRecords(
-        [FromBody] GetCommissionRecordsForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetCommissionRecords([FromBody] GetCommissionRecordsForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(
-            new GetCommissionRecordsForChatQuery { EmployeeId = request.EmployeeId, Limit = request.Limit },
-            cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.GetCommissionRecords(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Admin.SettingManagement.View)]
-    public async Task<IActionResult> GetStoreSettings(
-        [FromBody] GetStoreSettingsForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetStoreSettings([FromBody] GetStoreSettingsForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new GetStoreSettingsForChatQuery(), cancellationToken).ConfigureAwait(false);
+        var result = await _s_InternalChatTools.GetStoreSettings(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Admin.UserManagement.View)]
-    public async Task<IActionResult> ListUsersAndRoles(
-        [FromBody] ListUsersAndRolesForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> ListUsersAndRoles([FromBody] ListUsersAndRolesForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new ListUsersAndRolesForChatQuery { Limit = request.Limit }, cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.ListUsersAndRoles(request, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Marketing.CustomerCareManagement.View)]
-    public async Task<IActionResult> GetProductViewHistory(
-        [FromBody] Application.Features.Marketing.Queries.GetProductViewHistoryForChat.GetProductViewHistoryForChatRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetProductViewHistory([FromBody] GetProductViewHistoryForChatRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(
-            new Application.Features.Marketing.Queries.GetProductViewHistoryForChat.GetProductViewHistoryForChatQuery(request.VisitorKey, request.CustomerKeyword, request.Limit),
-            cancellationToken)
-            .ConfigureAwait(false);
+        var result = await _s_InternalChatTools.GetProductViewHistory(request, cancellationToken);
         return HandleResult(result);
     }
-}
-
-public record CreatePurchaseRequestForChatRequest
-{
-    public string ItemsJson { get; init; } = "[]";
-
-    public string? Note { get; init; }
-}
-
-public record ListNewsForChatRequest
-{
-    public int Limit { get; init; } = 10;
-}
-
-public record GetDebtLogsMissingProofsForChatRequest
-{
-    public int Limit { get; init; } = 10;
-}
-
-public record GetConversionToolsForChatRequest
-{
-    public int Limit { get; init; } = 10;
-}
-
-public record GetPayrollSummaryForChatRequest
-{
-    public int? EmployeeId { get; init; }
-
-    public int? Month { get; init; }
-
-    public int? Year { get; init; }
-
-    public int Limit { get; init; } = 10;
-}
-
-public record GetCommissionRecordsForChatRequest
-{
-    public int? EmployeeId { get; init; }
-
-    public int Limit { get; init; } = 10;
-}
-
-public record GetStoreSettingsForChatRequest
-{
-}
-
-public record ListUsersAndRolesForChatRequest
-{
-    public int Limit { get; init; } = 10;
-}
-
-public record GetActiveShipmentsForChatRequest
-{
-    public int Limit { get; init; } = 10;
-}
-
-public record GetLogisticsDashboardForChatRequest
-{
-    public string Range { get; init; } = "today";
-}
-
-public record GetFulfillmentOrdersForChatRequest
-{
-    public string? Status { get; init; }
-
-    public string? Carrier { get; init; }
-
-    public DateOnly? FromDate { get; init; }
-
-    public DateOnly? ToDate { get; init; }
-
-    public int Limit { get; init; } = 10;
-}
-
-public record CalculateShippingFeeForChatRequest
-{
-    public int ProvinceId { get; init; }
-
-    public string WardId { get; init; } = string.Empty;
-
-    public int ProductVariantId { get; init; }
-
-    public int Quantity { get; init; } = 1;
-}
-
-public record GetSupplierDebtDetailForChatRequest
-{
-    public int SupplierId { get; init; }
-
-    public int Limit { get; init; } = 10;
-}
-
-public record ListExpensesForChatRequest
-{
-    public int Limit { get; init; } = 10;
-}
-
-public record ListPurchaseInvoicesForChatRequest
-{
-    public int Limit { get; init; } = 10;
-}
-
-public record GetProductPriceListForChatRequest
-{
-    public string? Keyword { get; init; }
-
-    public int Limit { get; init; } = 10;
-}
-
-public record ListBrandsForChatRequest
-{
-    public int Limit { get; init; } = 10;
-}
-
-public record ListCategoriesForChatRequest
-{
-    public int Limit { get; init; } = 10;
-}
-
-public record GetSupplierPricesForVariantForChatRequest
-{
-    public int VariantId { get; init; }
-
-    public int Limit { get; init; } = 10;
-}
-
-public record SearchSuppliersForChatRequest
-{
-    public string? Keyword { get; init; }
-
-    public int Limit { get; init; } = 10;
-}
-
-public record GetSupplierStatisticsForChatRequest
-{
-}
-
-public record GetInventoryLedgerForChatRequest
-{
-    public int? ProductId { get; init; }
-
-    public int? VariantId { get; init; }
-
-    public DateOnly? FromDate { get; init; }
-
-    public DateOnly? ToDate { get; init; }
-
-    public int Limit { get; init; } = 10;
-}
-
-public record ListInventoryReceiptsForChatRequest
-{
-    public DateOnly? FromDate { get; init; }
-
-    public DateOnly? ToDate { get; init; }
-
-    public int Limit { get; init; } = 10;
-}
-
-public record GetInventoryReceiptDetailForChatRequest
-{
-    public required string Keyword { get; init; }
-}
-
-public record ListPurchaseRequestsForChatRequest
-{
-    public string? StatusId { get; init; }
-
-    public int Limit { get; init; } = 10;
-}
-
-public record GetPurchaseRequestDetailForChatRequest
-{
-    public required string Keyword { get; init; }
-}
-
-public record GetRevenueByCategoryForChatRequest
-{
-    public DateOnly? FromDate { get; init; }
-
-    public DateOnly? ToDate { get; init; }
-
-    public int Limit { get; init; } = 10;
-}
-
-public record GetSalesReportForChatRequest
-{
-    public DateOnly? FromDate { get; init; }
-
-    public DateOnly? ToDate { get; init; }
-
-    public int Limit { get; init; } = 10;
-}
-
-public record GetRecentTransactionsForChatRequest
-{
-    public int Limit { get; init; } = 10;
-}
-
-public record ListSalesContractsForChatRequest
-{
-    public string? StatusId { get; init; }
-
-    public int Limit { get; init; } = 10;
-}
-
-public record ListFinanceContractsForChatRequest
-{
-    public string? StatusId { get; init; }
-
-    public int Limit { get; init; } = 10;
-}
-
-public record ListSupplierContractsForChatRequest
-{
-    public string? StatusId { get; init; }
-
-    public int Limit { get; init; } = 10;
-}
-
-public record ListVouchersForChatRequest
-{
-    public int Limit { get; init; } = 10;
-}
-
-public record GetLeadPipelineForChatRequest
-{
-    public int Limit { get; init; } = 10;
-}
-
-public record GetLeadDetailForChatRequest
-{
-    public required string Keyword { get; init; }
-}
-
-public record ListContactsForChatRequest
-{
-    public int Limit { get; init; } = 10;
-}
-
-public record GetLoyaltyMembersForChatRequest
-{
-    public int Limit { get; init; } = 10;
-}
-
-public record GetWarrantyClaimDetailForChatRequest
-{
-    public required string Keyword { get; init; }
-}
-
-public record GetWarrantyTermsForChatRequest
-{
-    public int Limit { get; init; } = 10;
-}
-
-public record ListWorkshopPaymentsForChatRequest
-{
-    public int Limit { get; init; } = 10;
-}
-
-public record ListBookingsForChatRequest
-{
-    public int Limit { get; init; } = 10;
-}
-
-public record ListServicesForChatRequest
-{
-    public int Limit { get; init; } = 10;
-}
-
-public record GetWorkshopDashboardForChatRequest
-{
-    public DateOnly? FromDate { get; init; }
-
-    public DateOnly? ToDate { get; init; }
-}
-
-public record GetVehiclePortfolioForChatRequest
-{
-    public int Limit { get; init; } = 10;
-}
-
-public record ListEmployeesForChatRequest
-{
-    public string? Keyword { get; init; }
-
-    public int Limit { get; init; } = 10;
-}
-
-public record GetEmployeeKpiForChatRequest
-{
-    public int EmployeeId { get; init; }
-}
-
-public record GetStaffPerformanceForChatRequest
-{
-    public DateOnly? FromDate { get; init; }
-
-    public DateOnly? ToDate { get; init; }
-
-    public int Limit { get; init; } = 10;
-}
-
-public record GetWarehouseReportForChatRequest
-{
-    public DateOnly? FromDate { get; init; }
-
-    public DateOnly? ToDate { get; init; }
-}
-
-public record GetRevenueAnalysisForChatRequest
-{
-    public DateOnly? FromDate { get; init; }
-
-    public DateOnly? ToDate { get; init; }
-}
-
-public record GetProductDetailForChatRequest
-{
-    public int ProductId { get; init; }
-}
-
-public record GetInventoryReportForChatRequest
-{
-    public int Limit { get; init; } = 10;
-
-    public string? SearchTerm { get; init; }
-
-    public int? Month { get; init; }
-
-    public int? Year { get; init; }
-}
-
-public record ListOrdersForChatRequest
-{
-    public DateOnly? FromDate { get; init; }
-
-    public DateOnly? ToDate { get; init; }
-
-    public string? StatusId { get; init; }
-
-    public int Limit { get; init; } = 10;
-}
-
-public record GetOrderStatisticsForChatRequest
-{
-    public DateOnly? FromDate { get; init; }
-
-    public DateOnly? ToDate { get; init; }
-}
-
-public record GetCustomerProfileForChatRequest
-{
-    public int CustomerId { get; init; }
-}
-
-public record SearchCustomersForChatRequest
-{
-    public string? Keyword { get; init; }
-
-    public int Limit { get; init; } = 10;
-}
-
-public record ListRepairOrdersForChatRequest
-{
-    public int Limit { get; init; } = 10;
-}
-
-public record GetRepairOrderDetailForChatRequest
-{
-    public required string Keyword { get; init; }
-}
-
-public record ListWarrantyClaimsForChatRequest
-{
-    public string? StatusId { get; init; }
-
-    public int Limit { get; init; } = 10;
-}
-
-public record GetPnlReportForChatRequest
-{
-    public DateOnly? FromDate { get; init; }
-
-    public DateOnly? ToDate { get; init; }
-}
-
-public record GetSuppliersWithDebtForChatRequest
-{
-    public int Limit { get; init; } = 10;
-}
-
-public record GetShipmentTrackingForChatRequest
-{
-    public required string Keyword { get; init; }
-}
-
-public record GetDashboardOverviewForChatRequest
-{
-}
-
-public record GetGa4TrafficForChatRequest
-{
-    public DateOnly? FromDate { get; init; }
-
-    public DateOnly? ToDate { get; init; }
-
-    public string Breakdown { get; init; } = string.Empty;
-
-    public int Limit { get; init; } = 10;
-}
-
-public record ListBookingAppointmentsForChatRequest
-{
-    public DateOnly? FromDate { get; init; }
-
-    public DateOnly? ToDate { get; init; }
-
-    public int Limit { get; init; } = 10;
-}
-
-public record SearchProductsForChatRequest
-{
-    public string? Keyword { get; init; }
-
-    public int Limit { get; init; } = 10;
-}
-
-public record GetProductStockForChatRequest
-{
-    public int ProductId { get; init; }
-
-    public int Limit { get; init; } = 10;
-}
-
-public record GetLowStockProductsForChatRequest
-{
-    public int Limit { get; init; } = 10;
-}
-
-public record GetOrderStatusForChatRequest
-{
-    public required string Keyword { get; init; }
-}
-
-public record GetSalesSummaryForChatRequest
-{
-    public DateOnly? FromDate { get; init; }
-
-    public DateOnly? ToDate { get; init; }
-
-    public int Limit { get; init; } = 10;
-}
-
-public record GetTopSellingForChatRequest
-{
-    public DateOnly? FromDate { get; init; }
-
-    public DateOnly? ToDate { get; init; }
-
-    public int Limit { get; init; } = 10;
 }

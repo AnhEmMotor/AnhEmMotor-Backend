@@ -18,9 +18,7 @@ public class ReturnsController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetReturnRequests(
-        [FromQuery] SieveModel sieveModel,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetReturnRequests([FromQuery] SieveModel sieveModel, CancellationToken cancellationToken)
     {
         var query = new GetReturnRequestsQuery { SieveModel = sieveModel };
         var result = await _mediator.Send(query, cancellationToken);
@@ -44,9 +42,7 @@ public class ReturnsController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<IActionResult> CreateReturnRequest(
-        [FromBody] Application.Features.Sales.Returns.Commands.CreateReturnRequest.CreateReturnRequestCommand command,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> CreateReturnRequest([FromBody] Application.Features.Sales.Returns.Commands.CreateReturnRequest.CreateReturnRequestCommand command, CancellationToken cancellationToken)
     {
         var result = await _mediator.Send(command, cancellationToken);
         if (result.IsSuccess)
@@ -57,10 +53,7 @@ public class ReturnsController : ControllerBase
     }
 
     [HttpPut]
-    public async Task<IActionResult> ProcessReturnRequest(
-        int id,
-        [FromBody] Application.Features.Sales.Returns.Commands.ProcessReturnRequest.ProcessReturnRequestCommand command,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> ProcessReturnRequest(int id, [FromBody] Application.Features.Sales.Returns.Commands.ProcessReturnRequest.ProcessReturnRequestCommand command, CancellationToken cancellationToken)
     {
         command.ReturnRequestId = id;
 

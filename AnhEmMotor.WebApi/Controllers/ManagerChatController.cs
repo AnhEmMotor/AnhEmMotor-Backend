@@ -7,16 +7,13 @@ using Application.Features.ManagerChat.Queries.GetActiveChatRun;
 using Application.Features.ManagerChat.Queries.GetChatToolCatalog;
 using Application.Features.ManagerChat.Queries.GetManagerChatSessionHistory;
 using Application.Features.ManagerChat.Queries.GetManagerChatSessions;
-using Asp.Versioning;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Swashbuckle.AspNetCore.Annotations;
 using WebAPI.Controllers.Base;
 
 namespace WebAPI.Controllers.V1;
 
-[ApiVersion("1.0")]
 [Route("[controller]/[action]")]
 [Authorize]
 public class ManagerChatController(ISender sender) : ApiController
@@ -30,9 +27,7 @@ public class ManagerChatController(ISender sender) : ApiController
     }
 
     [HttpPost]
-    public async Task<IActionResult> CreateSession(
-        [FromBody] CreateManagerChatSessionRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> CreateSession([FromBody] CreateManagerChatSessionRequest request, CancellationToken cancellationToken)
     {
         var command = new CreateManagerChatSessionCommand(request.Title, request.InitialMessage);
         var result = await sender.Send(command, cancellationToken);
@@ -48,10 +43,7 @@ public class ManagerChatController(ISender sender) : ApiController
     }
 
     [HttpPut]
-    public async Task<IActionResult> UpdateSession(
-        Guid id,
-        [FromBody] UpdateManagerChatSessionRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> UpdateSession(Guid id, [FromBody] UpdateManagerChatSessionRequest request, CancellationToken cancellationToken)
     {
         var command = new UpdateManagerChatSessionCommand(id, request.Title);
         var result = await sender.Send(command, cancellationToken);
@@ -75,10 +67,7 @@ public class ManagerChatController(ISender sender) : ApiController
     }
 
     [HttpPost]
-    public async Task<IActionResult> CreateFeedback(
-        Guid runId,
-        [FromBody] CreateChatFeedbackRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> CreateFeedback(Guid runId, [FromBody] CreateChatFeedbackRequest request, CancellationToken cancellationToken)
     {
         var command = new CreateChatFeedbackCommand(runId, request.Comment);
         var result = await sender.Send(command, cancellationToken);

@@ -180,6 +180,10 @@ public static class DependencyInjection
         services.AddHostedService<SupplierContractExpiryWorker>();
         services.AddScoped<IS_Brand, S_Brand>();
         services.AddScoped<IS_Banner, S_Banner>();
+        services.AddScoped<IS_Product, S_Product>();
+        services.AddScoped<IS_InventoryReport, S_InventoryReport>();
+        services.AddScoped<IS_ConversionTool, S_ConversionTool>();
+        services.AddScoped<IS_InternalChatTools, S_InternalChatTools>();
         return services;
     }
 }

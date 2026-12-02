@@ -29,277 +29,180 @@ using Application.Features.Outputs.Queries.GetVehicleAssignmentRequirements;
 using Application.Features.Outputs.Queries.GetVehicleAssignmentStatuses;
 using Application.Features.Outputs.Queries.GetWards;
 using Application.Interfaces.Services;
-using Asp.Versioning;
 using Domain.Constants.Order;
 using Domain.Constants.Permission;
 using Domain.Constants.RouteNames;
-using Domain.Primitives;
 using Infrastructure.Authorization.Attribute;
 using Mapster;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Sieve.Models;
-using Swashbuckle.AspNetCore.Annotations;
 using WebAPI.Controllers.Base;
 
 namespace WebAPI.Controllers.V1;
 
-[ApiVersion("1.0")]
 [Route("[controller]/[action]")]
-[ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
 public class SalesOrdersController(IMediator mediator, ICurrentUserContext currentUserContext) : ApiController
 {
     [HttpGet]
-    [ProducesResponseType(typeof(PagedResult<MyOrderResponse>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> GetMyPurchasesAsync(
-        [FromQuery] SieveModel sieveModel,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetMyPurchases([FromQuery] SieveModel sieveModel, CancellationToken cancellationToken)
     {
         var query = new GetOutputsForCurrentUserQuery(sieveModel);
-        var result = await mediator.Send(query, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(query, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
     [Authorize]
-    [ProducesResponseType(typeof(OrderDetailResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetMyPurchaseByIdAsync(int id, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetMyPurchaseById(int id, CancellationToken cancellationToken)
     {
-        var result = await mediator.Send(new GetOutputForCurrentUserByIdQuery(id), cancellationToken)
-            .ConfigureAwait(true);
+        var result = await mediator.Send(new GetOutputForCurrentUserByIdQuery(id), cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
     [HasPermission(Permissions.Order.OrderManagement.View)]
-    [ProducesResponseType(typeof(PagedResult<OutputItemResponse>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> GetPurchasesByIDAsync(
-        [FromQuery] SieveModel sieveModel,
-        Guid id,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetPurchasesByID([FromQuery] SieveModel sieveModel, Guid id, CancellationToken cancellationToken)
     {
         var query = new GetOutputsByUserIdForManagerQuery(id, sieveModel);
-        var result = await mediator.Send(query, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(query, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
-    [RequiresAnyPermissions(
-        Permissions.Order.OrderManagement.View,
-        Permissions.Order.DraftOrderManagement.View,
-        Permissions.Order.SalesInvoiceManagement.View)]
-    [ProducesResponseType(typeof(PagedResult<OutputItemResponse>), StatusCodes.Status200OK)]
-    public Task<IActionResult> GetConfirmedOutputsAsync(
-        [FromQuery] SieveModel sieveModel,
-        CancellationToken cancellationToken,
-        [FromQuery] string? search = null,
-        [FromQuery] bool withoutContract = false)
+    [RequiresAnyPermissions(Permissions.Order.OrderManagement.View, Permissions.Order.DraftOrderManagement.View, Permissions.Order.SalesInvoiceManagement.View)]
+    public Task<IActionResult> GetConfirmedOutputs([FromQuery] SieveModel sieveModel, CancellationToken cancellationToken, [FromQuery] string? search = null, [FromQuery] bool withoutContract = false)
     {
         return GetOutputsByStatusesAsync(sieveModel, search, OrderStatus.ConfirmedOrderStatuses, withoutContract, cancellationToken);
     }
 
     [HttpGet]
-    [RequiresAnyPermissions(
-        Permissions.Order.OrderManagement.View,
-        Permissions.Order.DraftOrderManagement.View,
-        Permissions.Order.SalesInvoiceManagement.View)]
-    [ProducesResponseType(typeof(PagedResult<OutputItemResponse>), StatusCodes.Status200OK)]
-    public Task<IActionResult> GetUnconfirmedOutputsAsync(
-        [FromQuery] SieveModel sieveModel,
-        CancellationToken cancellationToken,
-        [FromQuery] string? search = null)
+    [RequiresAnyPermissions(Permissions.Order.OrderManagement.View, Permissions.Order.DraftOrderManagement.View, Permissions.Order.SalesInvoiceManagement.View)]
+    public Task<IActionResult> GetUnconfirmedOutputs([FromQuery] SieveModel sieveModel, CancellationToken cancellationToken, [FromQuery] string? search = null)
     {
         return GetOutputsByStatusesAsync(sieveModel, search, OrderStatus.UnconfirmedOrderStatuses, false, cancellationToken);
     }
 
     [HttpGet]
     [HasPermission(Permissions.Order.OrderManagement.View)]
-    [ProducesResponseType(typeof(PagedResult<OutputItemResponse>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetDeletedOutputsAsync(
-        [FromQuery] SieveModel sieveModel,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetDeletedOutputs([FromQuery] SieveModel sieveModel, CancellationToken cancellationToken)
     {
         var query = new GetDeletedOutputsListQuery() { SieveModel = sieveModel };
-        var result = await mediator.Send(query, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(query, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
-    [RequiresAnyPermissions(
-        Permissions.Order.OrderManagement.View,
-        Permissions.Order.OrderManagement.Create,
-        Permissions.Order.OrderManagement.Edit,
-        Permissions.Order.DraftOrderManagement.View,
-        Permissions.Order.DraftOrderManagement.Create,
-        Permissions.Order.DraftOrderManagement.Edit,
-        Permissions.Order.SalesInvoiceManagement.View,
-        Permissions.Order.SalesInvoiceManagement.Create,
-        Permissions.Order.SalesInvoiceManagement.Edit)]
-    [ProducesResponseType(typeof(Dictionary<string, string>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetOutputStatusesAsync(CancellationToken cancellationToken)
+    [RequiresAnyPermissions(Permissions.Order.OrderManagement.View, Permissions.Order.OrderManagement.Create, Permissions.Order.OrderManagement.Edit, Permissions.Order.DraftOrderManagement.View, Permissions.Order.DraftOrderManagement.Create, Permissions.Order.DraftOrderManagement.Edit, Permissions.Order.SalesInvoiceManagement.View, Permissions.Order.SalesInvoiceManagement.Create, Permissions.Order.SalesInvoiceManagement.Edit)]
+    public async Task<IActionResult> GetOutputStatuses(CancellationToken cancellationToken)
     {
         var query = new GetOutputStatusListQuery();
-        var result = await mediator.Send(query, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(query, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
     [Authorize]
-    [ProducesResponseType(typeof(IEnumerable<object>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetStatusMapAsync(CancellationToken cancellationToken)
+    public async Task<IActionResult> GetStatusMap(CancellationToken cancellationToken)
     {
         var query = new GetOrderStatusMapQuery();
-        var result = await mediator.Send(query, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(query, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
-    [RequiresAnyPermissions(
-        Permissions.Order.OrderManagement.View,
-        Permissions.Order.OrderManagement.Create,
-        Permissions.Order.OrderManagement.Edit,
-        Permissions.Order.DraftOrderManagement.View,
-        Permissions.Order.DraftOrderManagement.Create,
-        Permissions.Order.DraftOrderManagement.Edit,
-        Permissions.Order.SalesInvoiceManagement.View,
-        Permissions.Order.SalesInvoiceManagement.Create,
-        Permissions.Order.SalesInvoiceManagement.Edit)]
-    [ProducesResponseType(typeof(Dictionary<string, IEnumerable<string>>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetTransitionMapAsync(CancellationToken cancellationToken)
+    [RequiresAnyPermissions(Permissions.Order.OrderManagement.View, Permissions.Order.OrderManagement.Create, Permissions.Order.OrderManagement.Edit, Permissions.Order.DraftOrderManagement.View, Permissions.Order.DraftOrderManagement.Create, Permissions.Order.DraftOrderManagement.Edit, Permissions.Order.SalesInvoiceManagement.View, Permissions.Order.SalesInvoiceManagement.Create, Permissions.Order.SalesInvoiceManagement.Edit)]
+    public async Task<IActionResult> GetTransitionMap(CancellationToken cancellationToken)
     {
         var query = new GetOrderStatusTransitionMapQuery();
-        var result = await mediator.Send(query, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(query, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
     [Authorize]
-    [ProducesResponseType(typeof(OrderLockStatusResponse), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetLockedStatusesAsync(CancellationToken cancellationToken)
+    public async Task<IActionResult> GetLockedStatuses(CancellationToken cancellationToken)
     {
         var query = new GetOrderLockedStatusesQuery();
-        var result = await mediator.Send(query, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(query, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
     [Authorize]
-    [ProducesResponseType(typeof(IEnumerable<string>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetCancellableStatusesAsync(CancellationToken cancellationToken)
+    public async Task<IActionResult> GetCancellableStatuses(CancellationToken cancellationToken)
     {
         var query = new GetOrderCancellableStatusesQuery();
-        var result = await mediator.Send(query, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(query, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
     [Authorize]
-    [ProducesResponseType(typeof(IEnumerable<string>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetVehicleAssignmentStatusesAsync(CancellationToken cancellationToken)
+    public async Task<IActionResult> GetVehicleAssignmentStatuses(CancellationToken cancellationToken)
     {
         var query = new GetVehicleAssignmentStatusesQuery();
-        var result = await mediator.Send(query, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(query, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
-    [RequiresAnyPermissions(
-        Permissions.Order.OrderManagement.View,
-        Permissions.Order.OrderManagement.ChangeStatus,
-        Permissions.Order.DraftOrderManagement.View,
-        Permissions.Order.DraftOrderManagement.ChangeStatus,
-        Permissions.Order.SalesInvoiceManagement.View,
-        Permissions.Order.SalesInvoiceManagement.ChangeStatus)]
-    [ProducesResponseType(typeof(VehicleAssignmentRequirementResponse), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetVehicleAssignmentRequirementsAsync(
-        int id,
-        [FromQuery] string targetStatusId,
-        CancellationToken cancellationToken)
+    [RequiresAnyPermissions(Permissions.Order.OrderManagement.View, Permissions.Order.OrderManagement.ChangeStatus, Permissions.Order.DraftOrderManagement.View, Permissions.Order.DraftOrderManagement.ChangeStatus, Permissions.Order.SalesInvoiceManagement.View, Permissions.Order.SalesInvoiceManagement.ChangeStatus)]
+    public async Task<IActionResult> GetVehicleAssignmentRequirements(int id, [FromQuery] string targetStatusId, CancellationToken cancellationToken)
     {
         var query = new GetVehicleAssignmentRequirementsQuery { Id = id, TargetStatusId = targetStatusId };
-        var result = await mediator.Send(query, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(query, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet(Name = SaleOrders.GetById)]
-    [RequiresAnyPermissions(
-        Permissions.Order.OrderManagement.View,
-        Permissions.Order.DraftOrderManagement.View,
-        Permissions.Order.SalesInvoiceManagement.View)]
-    [ProducesResponseType(typeof(OrderDetailResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetOutputByIdAsync(int id, CancellationToken cancellationToken)
+    [RequiresAnyPermissions(Permissions.Order.OrderManagement.View, Permissions.Order.DraftOrderManagement.View, Permissions.Order.SalesInvoiceManagement.View)]
+    public async Task<IActionResult> GetOutputById(int id, CancellationToken cancellationToken)
     {
         var query = new GetOutputByIdQuery() { Id = id };
-        var result = await mediator.Send(query, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(query, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
-    [RequiresAnyPermissions(
-        Permissions.Order.OrderManagement.View,
-        Permissions.Order.DraftOrderManagement.View,
-        Permissions.Order.SalesInvoiceManagement.View)]
-    [ProducesResponseType(typeof(OrderDetailResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetReturnableOutputByIdAsync(int id, CancellationToken cancellationToken)
+    [RequiresAnyPermissions(Permissions.Order.OrderManagement.View, Permissions.Order.DraftOrderManagement.View, Permissions.Order.SalesInvoiceManagement.View)]
+    public async Task<IActionResult> GetReturnableOutputById(int id, CancellationToken cancellationToken)
     {
         var query = new GetReturnableOutputByIdQuery(id);
-        var result = await mediator.Send(query, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(query, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
-    [RequiresAnyPermissions(
-        Permissions.Order.OrderManagement.Create,
-        Permissions.Order.DraftOrderManagement.Create,
-        Permissions.Order.SalesInvoiceManagement.Create)]
-    [ProducesResponseType(typeof(OrderDetailResponse), StatusCodes.Status201Created)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> CreateOutputForAdminAsync(
-        [FromBody] CreateOutputByManagerCommand request,
-        CancellationToken cancellationToken)
+    [RequiresAnyPermissions(Permissions.Order.OrderManagement.Create, Permissions.Order.DraftOrderManagement.Create, Permissions.Order.SalesInvoiceManagement.Create)]
+    public async Task<IActionResult> CreateOutputForAdmin([FromBody] CreateOutputByManagerCommand request, CancellationToken cancellationToken)
     {
         var currentUserId = currentUserContext.GetUserId();
         var command = request.Adapt<CreateOutputByManagerCommand>() with
         {
             CurrentUserId = currentUserId
         };
-        var result = await mediator.Send(command, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(command, cancellationToken);
         return HandleCreated(result, SaleOrders.GetById, new { id = result.IsSuccess ? result.Value?.Id : 0 });
     }
 
     [HttpPost]
     [Authorize]
-    [ProducesResponseType(typeof(OrderDetailResponse), StatusCodes.Status201Created)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> CreateOutputAsync(
-        [FromBody] CreateOutputCommand request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> CreateOutput([FromBody] CreateOutputCommand request, CancellationToken cancellationToken)
     {
         var currentUserId = currentUserContext.GetUserId();
         var command = request.Adapt<CreateOutputCommand>() with
         {
             BuyerId = currentUserId
         };
-        var result = await mediator.Send(command, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(command, cancellationToken);
         return HandleCreated(result, SaleOrders.GetById, new { id = result.IsSuccess ? result.Value?.Id : 0 });
     }
 
     [HttpPut]
     [Authorize]
-    [ProducesResponseType(typeof(OrderDetailResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> UpdateOutputForManagerAsync(
-        int id,
-        [FromBody] UpdateOutputCommand request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> UpdateOutputForManager(int id, [FromBody] UpdateOutputCommand request, CancellationToken cancellationToken)
     {
         var currentUserId = currentUserContext.GetUserId();
         var command = request.Adapt<UpdateOutputCommand>() with
@@ -307,35 +210,22 @@ public class SalesOrdersController(IMediator mediator, ICurrentUserContext curre
             Id = id,
             CurrentUserId = currentUserId
         };
-        var result = await mediator.Send(command, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(command, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPatch]
     [Authorize]
-    [ProducesResponseType(typeof(OrderDetailResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> CancelMyOrderAsync(int id, CancellationToken cancellationToken)
+    public async Task<IActionResult> CancelMyOrder(int id, CancellationToken cancellationToken)
     {
         var command = new CancelOrderByBuyerCommand { Id = id, CurrentUserId = currentUserContext.GetUserId() };
-        var result = await mediator.Send(command, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(command, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPut]
-    [RequiresAnyPermissions(
-        Permissions.Order.OrderManagement.Edit,
-        Permissions.Order.DraftOrderManagement.Edit,
-        Permissions.Order.SalesInvoiceManagement.Edit)]
-    [ProducesResponseType(typeof(OrderDetailResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> UpdateOutputAsync(
-        int id,
-        [FromBody] UpdateOutputForManagerCommand request,
-        CancellationToken cancellationToken)
+    [RequiresAnyPermissions(Permissions.Order.OrderManagement.Edit, Permissions.Order.DraftOrderManagement.Edit, Permissions.Order.SalesInvoiceManagement.Edit)]
+    public async Task<IActionResult> UpdateOutput(int id, [FromBody] UpdateOutputForManagerCommand request, CancellationToken cancellationToken)
     {
         var currentUserId = currentUserContext.GetUserId();
         var command = request.Adapt<UpdateOutputForManagerCommand>() with
@@ -343,102 +233,68 @@ public class SalesOrdersController(IMediator mediator, ICurrentUserContext curre
             Id = id,
             CurrentUserId = currentUserId
         };
-        var result = await mediator.Send(command, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(command, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPatch]
-    [RequiresAnyPermissions(
-        Permissions.Order.OrderManagement.ChangeStatus,
-        Permissions.Order.DraftOrderManagement.ChangeStatus,
-        Permissions.Order.SalesInvoiceManagement.ChangeStatus)]
-    [ProducesResponseType(typeof(OrderDetailResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> UpdateOutputStatusAsync(
-        int id,
-        [FromBody] UpdateOutputStatusCommand request,
-        CancellationToken cancellationToken)
+    [RequiresAnyPermissions(Permissions.Order.OrderManagement.ChangeStatus, Permissions.Order.DraftOrderManagement.ChangeStatus, Permissions.Order.SalesInvoiceManagement.ChangeStatus)]
+    public async Task<IActionResult> UpdateOutputStatus(int id, [FromBody] UpdateOutputStatusCommand request, CancellationToken cancellationToken)
     {
         var command = request.Adapt<UpdateOutputStatusCommand>() with
         {
             Id = id,
             CurrentUserId = currentUserContext.GetUserId()
         };
-        var result = await mediator.Send(command, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(command, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPatch]
-    [RequiresAnyPermissions(
-        Permissions.Order.OrderManagement.ChangeStatus,
-        Permissions.Order.DraftOrderManagement.ChangeStatus,
-        Permissions.Order.SalesInvoiceManagement.ChangeStatus)]
-    [ProducesResponseType(typeof(List<OutputItemResponse>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> UpdateManyOutputStatusAsync(
-        [FromBody] UpdateManyOutputStatusCommand request,
-        CancellationToken cancellationToken)
+    [RequiresAnyPermissions(Permissions.Order.OrderManagement.ChangeStatus, Permissions.Order.DraftOrderManagement.ChangeStatus, Permissions.Order.SalesInvoiceManagement.ChangeStatus)]
+    public async Task<IActionResult> UpdateManyOutputStatus([FromBody] UpdateManyOutputStatusCommand request, CancellationToken cancellationToken)
     {
         var command = request.Adapt<UpdateManyOutputStatusCommand>();
-        var result = await mediator.Send(command, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(command, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpDelete]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> DeleteOutputAsync(int id, CancellationToken cancellationToken)
+    public async Task<IActionResult> DeleteOutput(int id, CancellationToken cancellationToken)
     {
         var command = new DeleteOutputCommand() { Id = id };
-        var result = await mediator.Send(command, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(command, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpDelete]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> DeleteManyOutputsAsync(
-        [FromBody] DeleteManyOutputsCommand request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> DeleteManyOutputs([FromBody] DeleteManyOutputsCommand request, CancellationToken cancellationToken)
     {
         var command = request.Adapt<DeleteManyOutputsCommand>();
-        var result = await mediator.Send(command, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(command, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
-    [ProducesResponseType(typeof(OrderDetailResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> RestoreOutputAsync(int id, CancellationToken cancellationToken)
+    public async Task<IActionResult> RestoreOutput(int id, CancellationToken cancellationToken)
     {
         var command = new RestoreOutputCommand() { Id = id };
-        var result = await mediator.Send(command, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(command, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
-    [ProducesResponseType(typeof(List<OutputItemResponse>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> RestoreManyOutputsAsync(
-        [FromBody] RestoreManyOutputsCommand request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> RestoreManyOutputs([FromBody] RestoreManyOutputsCommand request, CancellationToken cancellationToken)
     {
         var command = request.Adapt<RestoreManyOutputsCommand>();
-        var result = await mediator.Send(command, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(command, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPatch]
-    [ProducesResponseType(typeof(OrderDetailResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> UpdateCompanyInvoiceAsync(
-        int id,
-        [FromBody] UpdateOutputCompanyInvoiceCommand command,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> UpdateCompanyInvoice(int id, [FromBody] UpdateOutputCompanyInvoiceCommand command, CancellationToken cancellationToken)
     {
-        var result = await mediator.Send(command with { Id = id }, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(command with { Id = id }, cancellationToken);
         return HandleResult(result);
     }
 
@@ -450,7 +306,7 @@ public class SalesOrdersController(IMediator mediator, ICurrentUserContext curre
         CancellationToken cancellationToken)
     {
         var query = new GetOutputsListQuery { SieveModel = sieveModel, Search = search, StatusIds = statusIds, WithoutContract = withoutContract };
-        var result = await mediator.Send(query, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(query, cancellationToken);
         return HandleResult(result);
     }
 

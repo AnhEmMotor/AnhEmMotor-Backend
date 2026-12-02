@@ -13,11 +13,7 @@ namespace WebAPI.Controllers;
 
 [ApiController]
 [Route("[controller]/[action]")]
-public class AiController(
-    IAiSearchClient aiSearchClient,
-    IAiTestRoleClient aiTestRoleClient,
-    ApplicationDBContext dbContext,
-    RoleManager<ApplicationRole> roleManager) : ControllerBase
+public class AiController(IAiSearchClient aiSearchClient, IAiTestRoleClient aiTestRoleClient, ApplicationDBContext dbContext, RoleManager<ApplicationRole> roleManager) : ControllerBase
 {
     [HttpPost]
     [AllowAnonymous]

@@ -20,55 +20,43 @@ using Application.Features.Logistics.Returns.Commands.InspectReturn;
 using Application.Features.Logistics.Returns.Commands.RejectReturn;
 using Application.Features.Logistics.Returns.Queries.GetReturnDetail;
 using Application.Features.Logistics.Returns.Queries.GetReturns;
-using Asp.Versioning;
 using Domain.Enums;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
-using System;
 
 namespace WebAPI.Controllers.V1;
 
-[ApiVersion("1.0")]
 [ApiController]
 [Route("[controller]/[action]")]
 public class LogisticsController(IMediator mediator) : ControllerBase
 {
     [HttpGet]
-    public Task<LogisticsDashboardResponse> GetDashboard(
-        [FromQuery] string range = "today",
-        CancellationToken cancellationToken = default)
+    public Task<LogisticsDashboardResponse> GetDashboard([FromQuery] string range = "today", CancellationToken cancellationToken = default)
     {
         var query = new GetLogisticsDashboardQuery { Range = range ?? "today" };
         return mediator.Send(query, cancellationToken);
     }
 
     [HttpGet]
-    public async Task<ActionResult<Result<CarrierPartnerResponse>>> GetCarriers(
-        CancellationToken cancellationToken = default)
+    public async Task<ActionResult<Result<CarrierPartnerResponse>>> GetCarriers(CancellationToken cancellationToken = default)
     {
-        var result = await mediator.Send(new GetCarriersQuery(), cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(new GetCarriersQuery(), cancellationToken);
         return Ok(result);
     }
 
     [HttpPut]
-    public async Task<IActionResult> UpdateCarrierPartner(
-        int id,
-        [FromBody] UpdateCarrierPartnerRequest request,
-        CancellationToken cancellationToken = default)
+    public async Task<IActionResult> UpdateCarrierPartner(int id, [FromBody] UpdateCarrierPartnerRequest request, CancellationToken cancellationToken = default)
     {
         request ??= new UpdateCarrierPartnerRequest();
         var command = new UpdateCarrierPartnerCommand { Id = id, Request = request };
-        var result = await mediator.Send(command, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(command, cancellationToken);
         if (!result)
             return NotFound(new { message = "Không tìm thấy đối tác vận chuyển" });
         return NoContent();
     }
 
     [HttpPost]
-    public Task<TestCarrierConnectionResponse> TestCarrierConnection(
-        int id,
-        [FromBody] TestCarrierConnectionRequest request,
-        CancellationToken cancellationToken = default)
+    public Task<TestCarrierConnectionResponse> TestCarrierConnection(int id, [FromBody] TestCarrierConnectionRequest request, CancellationToken cancellationToken = default)
     {
         request ??= new TestCarrierConnectionRequest();
         var command = new TestCarrierConnectionCommand { Id = id, Request = request };
@@ -81,7 +69,7 @@ public class LogisticsController(IMediator mediator) : ControllerBase
         if (string.IsNullOrWhiteSpace(search))
             return BadRequest(new { message = "Vui lòng nhập mã vận đơn, mã đơn hàng hoặc số điện thoại khách hàng" });
         var query = new GetShipmentTrackingQuery { TrackingNumberOrPhone = search.Trim() };
-        var result = await mediator.Send(query, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(query, cancellationToken);
         if (result.OrderId == 0)
             return NotFound(new { message = "Không tìm thấy thông tin vận chuyển" });
         return Ok(result);
@@ -90,24 +78,19 @@ public class LogisticsController(IMediator mediator) : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetActiveShipments(CancellationToken cancellationToken = default)
     {
-        var result = await mediator.Send(new GetActiveShipmentsQuery(), cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(new GetActiveShipmentsQuery(), cancellationToken);
         return Ok(result);
     }
 
     [HttpGet]
     public async Task<IActionResult> GetDeliveryStatuses(CancellationToken cancellationToken = default)
     {
-        var result = await mediator.Send(new GetDeliveryStatusesQuery(), cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(new GetDeliveryStatusesQuery(), cancellationToken);
         return Ok(result);
     }
 
     [HttpGet]
-    public async Task<ActionResult<List<FulfillmentOrderResponse>>> GetFulfillmentOrders(
-        [FromQuery] ParcelDeliveryStatus? status,
-        [FromQuery] string? carrier,
-        [FromQuery] DateTime? fromDate,
-        [FromQuery] DateTime? toDate,
-        CancellationToken cancellationToken = default)
+    public async Task<ActionResult<List<FulfillmentOrderResponse>>> GetFulfillmentOrders([FromQuery] ParcelDeliveryStatus? status, [FromQuery] string? carrier, [FromQuery] DateTime? fromDate, [FromQuery] DateTime? toDate, CancellationToken cancellationToken = default)
     {
         var query = new GetFulfillmentOrdersQuery
         {
@@ -116,63 +99,51 @@ public class LogisticsController(IMediator mediator) : ControllerBase
             FromDate = fromDate,
             ToDate = toDate
         };
-        var result = await mediator.Send(query, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(query, cancellationToken);
         return Ok(result);
     }
 
     [HttpGet]
     public async Task<IActionResult> GetFulfillmentDetail(int id, CancellationToken cancellationToken = default)
     {
-        var response = await mediator.Send(new GetFulfillmentDetailQuery { Id = id }, cancellationToken)
-            .ConfigureAwait(false);
+        var response = await mediator.Send(new GetFulfillmentDetailQuery { Id = id }, cancellationToken);
         if (response == null)
             return NotFound();
         return Ok(response);
     }
 
     [HttpPut]
-    public async Task<IActionResult> UpdateStatus(
-        int id,
-        [FromBody] UpdateParcelStatusCommand command,
-        CancellationToken cancellationToken = default)
+    public async Task<IActionResult> UpdateStatus(int id, [FromBody] UpdateParcelStatusCommand command, CancellationToken cancellationToken = default)
     {
         command.Id = id;
-        var result = await mediator.Send(command, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(command, cancellationToken);
         if (!result)
             return NotFound();
         return NoContent();
     }
 
     [HttpPut]
-    public async Task<IActionResult> UpdateTracking(
-        int id,
-        [FromBody] UpdateTrackingNumberCommand command,
-        CancellationToken cancellationToken = default)
+    public async Task<IActionResult> UpdateTracking(int id, [FromBody] UpdateTrackingNumberCommand command, CancellationToken cancellationToken = default)
     {
         command.Id = id;
-        var result = await mediator.Send(command, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(command, cancellationToken);
         if (!result)
             return NotFound();
         return NoContent();
     }
 
     [HttpPut]
-    public async Task<IActionResult> ToggleItemPick(
-        int itemId,
-        [FromBody] ToggleItemPickCommand command,
-        CancellationToken cancellationToken = default)
+    public async Task<IActionResult> ToggleItemPick(int itemId, [FromBody] ToggleItemPickCommand command, CancellationToken cancellationToken = default)
     {
         command.ItemId = itemId;
-        var result = await mediator.Send(command, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(command, cancellationToken);
         if (!result)
             return NotFound();
         return NoContent();
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetReturns(
-        [FromQuery] string? status,
-        CancellationToken cancellationToken = default)
+    public async Task<IActionResult> GetReturns([FromQuery] string? status, CancellationToken cancellationToken = default)
     {
         ReturnOrderStatus? parsedStatus = null;
         if (!string.IsNullOrWhiteSpace(status) &&
@@ -180,52 +151,43 @@ public class LogisticsController(IMediator mediator) : ControllerBase
         {
             parsedStatus = statusValue;
         }
-        var result = await mediator.Send(new GetReturnsQuery { Status = parsedStatus }, cancellationToken)
-            .ConfigureAwait(false);
+        var result = await mediator.Send(new GetReturnsQuery { Status = parsedStatus }, cancellationToken);
         return Ok(result);
     }
 
     [HttpGet]
     public async Task<IActionResult> GetReturnDetail(int id, CancellationToken cancellationToken = default)
     {
-        var result = await mediator.Send(new GetReturnDetailQuery { Id = id }, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(new GetReturnDetailQuery { Id = id }, cancellationToken);
         if (result == null)
             return NotFound();
         return Ok(result);
     }
 
     [HttpPost]
-    public async Task<IActionResult> InspectReturn(
-        int id,
-        [FromBody] InspectReturnCommand command,
-        CancellationToken cancellationToken = default)
+    public async Task<IActionResult> InspectReturn(int id, [FromBody] InspectReturnCommand command, CancellationToken cancellationToken = default)
     {
         command.Id = id;
-        var result = await mediator.Send(command, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(command, cancellationToken);
         if (!result)
             return NotFound();
         return NoContent();
     }
 
     [HttpPost]
-    public async Task<IActionResult> RejectReturn(
-        int id,
-        [FromBody] RejectReturnCommand command,
-        CancellationToken cancellationToken = default)
+    public async Task<IActionResult> RejectReturn(int id, [FromBody] RejectReturnCommand command, CancellationToken cancellationToken = default)
     {
         command.Id = id;
-        var result = await mediator.Send(command, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(command, cancellationToken);
         if (!result)
             return NotFound();
         return NoContent();
     }
 
     [HttpPost]
-    public async Task<IActionResult> CalculateFee(
-        [FromBody] CalculateShippingFeeQuery query,
-        CancellationToken cancellationToken = default)
+    public async Task<IActionResult> CalculateFee([FromBody] CalculateShippingFeeQuery query, CancellationToken cancellationToken = default)
     {
-        var result = await mediator.Send(query, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(query, cancellationToken);
         if (!result.IsSuccess)
             return BadRequest(result.Errors);
         return Ok(result.Value);

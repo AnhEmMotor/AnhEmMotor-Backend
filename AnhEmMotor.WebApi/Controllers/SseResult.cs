@@ -28,13 +28,13 @@ public class SseResult<T>(IAsyncEnumerable<Result<T>> stream) : IActionResult
             using var timer = new PeriodicTimer(TimeSpan.FromSeconds(20));
             try
             {
-                while (!linkedCts.Token.IsCancellationRequested && await timer.WaitForNextTickAsync(linkedCts.Token).ConfigureAwait(false))
+                while (!linkedCts.Token.IsCancellationRequested && await timer.WaitForNextTickAsync(linkedCts.Token))
                 {
-                    await writeLock.WaitAsync(linkedCts.Token).ConfigureAwait(false);
+                    await writeLock.WaitAsync(linkedCts.Token);
                     try
                     {
-                        await response.WriteAsync("data: heartbeat\n\n", linkedCts.Token).ConfigureAwait(false);
-                        await response.Body.FlushAsync(linkedCts.Token).ConfigureAwait(false);
+                        await response.WriteAsync("data: heartbeat\n\n", linkedCts.Token);
+                        await response.Body.FlushAsync(linkedCts.Token);
                     }
                     finally
                     {
@@ -52,23 +52,22 @@ public class SseResult<T>(IAsyncEnumerable<Result<T>> stream) : IActionResult
 
         try
         {
-            await foreach (var result in stream.WithCancellation(cancellationToken).ConfigureAwait(false))
+            await foreach (var result in stream.WithCancellation(cancellationToken))
             {
-                await writeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+                await writeLock.WaitAsync(cancellationToken);
                 try
                 {
                     if (result.IsSuccess)
                     {
                         var json = JsonSerializer.Serialize(result.Value, JsonSerializerOptions);
-                        await response.WriteAsync($"data: {json}\n\n", cancellationToken).ConfigureAwait(false);
+                        await response.WriteAsync($"data: {json}\n\n", cancellationToken);
                     }
                     else
                     {
                         var errorJson = JsonSerializer.Serialize(result.Error, JsonSerializerOptions);
-                        await response.WriteAsync($"event: error\ndata: {errorJson}\n\n", cancellationToken)
-                            .ConfigureAwait(false);
+                        await response.WriteAsync($"event: error\ndata: {errorJson}\n\n", cancellationToken);
                     }
-                    await response.Body.FlushAsync(cancellationToken).ConfigureAwait(false);
+                    await response.Body.FlushAsync(cancellationToken);
                 }
                 finally
                 {
@@ -81,10 +80,10 @@ public class SseResult<T>(IAsyncEnumerable<Result<T>> stream) : IActionResult
         }
         finally
         {
-            await linkedCts.CancelAsync().ConfigureAwait(false);
+            await linkedCts.CancelAsync();
             try
             {
-                await heartbeatTask.ConfigureAwait(false);
+                await heartbeatTask;
             }
             catch
             {

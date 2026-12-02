@@ -2,25 +2,18 @@ using Application.Common.Interfaces;
 using Application.Common.Models;
 using Application.Common.Models.Ga4;
 using Application.Interfaces.Services.Analytics;
-using Asp.Versioning;
 using Domain.Constants.Permission;
 using Infrastructure.Authorization.Attribute;
 using Infrastructure.Configurations.Options;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
-using Swashbuckle.AspNetCore.Annotations;
 using WebAPI.Controllers.Base;
 
 namespace WebAPI.Controllers.V1;
 
-[ApiVersion("1.0")]
 [Route("[controller]/[action]")]
-public class GoogleAnalyticsController(
-    IOptions<GoogleAnalytics4Options> gaOptions,
-    IGa4AnalyticsService ga4AnalyticsService,
-    IGa4MeasurementProtocolService measurementProtocolService,
-    IServerDateProvider dateProvider) : ApiController
+public class GoogleAnalyticsController(IOptions<GoogleAnalytics4Options> gaOptions, IGa4AnalyticsService ga4AnalyticsService, IGa4MeasurementProtocolService measurementProtocolService, IServerDateProvider dateProvider) : ApiController
 {
     [HttpGet]
     [AllowAnonymous]
@@ -35,9 +28,7 @@ public class GoogleAnalyticsController(
 
     [HttpPost]
     [AllowAnonymous]
-    public async Task<IActionResult> TrackEvents(
-        [FromBody] Ga4TrackEventsRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> TrackEvents([FromBody] Ga4TrackEventsRequest request, CancellationToken cancellationToken)
     {
         if (!measurementProtocolService.IsConfigured())
         {
@@ -64,18 +55,14 @@ public class GoogleAnalyticsController(
                         e.Timestamp ?? dateProvider.VietnamNow,
                         e.Params))
                     .ToArray(),
-                cancellationToken)
-            .ConfigureAwait(false);
+                cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
     [Authorize]
     [HasPermission(Permissions.Admin.DashboardManagement.View)]
-    public async Task<IActionResult> GetOverview(
-        [FromQuery] DateOnly? from,
-        [FromQuery] DateOnly? to,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetOverview([FromQuery] DateOnly? from, [FromQuery] DateOnly? to, CancellationToken cancellationToken)
     {
         if (!ga4AnalyticsService.IsConfigured())
         {
@@ -83,17 +70,14 @@ public class GoogleAnalyticsController(
         }
 
         var (start, end) = ResolveRange(from, to);
-        var result = await ga4AnalyticsService.GetOverviewAsync(start, end, cancellationToken).ConfigureAwait(false);
+        var result = await ga4AnalyticsService.GetOverviewAsync(start, end, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
     [Authorize]
     [HasPermission(Permissions.Admin.DashboardManagement.View)]
-    public async Task<IActionResult> GetDailySeries(
-        [FromQuery] DateOnly? from,
-        [FromQuery] DateOnly? to,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetDailySeries([FromQuery] DateOnly? from, [FromQuery] DateOnly? to, CancellationToken cancellationToken)
     {
         if (!ga4AnalyticsService.IsConfigured())
         {
@@ -101,18 +85,14 @@ public class GoogleAnalyticsController(
         }
 
         var (start, end) = ResolveRange(from, to);
-        var result = await ga4AnalyticsService.GetDailySeriesAsync(start, end, cancellationToken).ConfigureAwait(false);
+        var result = await ga4AnalyticsService.GetDailySeriesAsync(start, end, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
     [Authorize]
     [HasPermission(Permissions.Admin.DashboardManagement.View)]
-    public async Task<IActionResult> GetTopSources(
-        [FromQuery] DateOnly? from,
-        [FromQuery] DateOnly? to,
-        [FromQuery] int limit = 10,
-        CancellationToken cancellationToken = default)
+    public async Task<IActionResult> GetTopSources([FromQuery] DateOnly? from, [FromQuery] DateOnly? to, [FromQuery] int limit = 10, CancellationToken cancellationToken = default)
     {
         if (!ga4AnalyticsService.IsConfigured())
         {
@@ -120,19 +100,14 @@ public class GoogleAnalyticsController(
         }
 
         var (start, end) = ResolveRange(from, to);
-        var result = await ga4AnalyticsService.GetTopSourcesAsync(start, end, Math.Clamp(limit, 1, 25), cancellationToken)
-            .ConfigureAwait(false);
+        var result = await ga4AnalyticsService.GetTopSourcesAsync(start, end, Math.Clamp(limit, 1, 25), cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
     [Authorize]
     [HasPermission(Permissions.Admin.DashboardManagement.View)]
-    public async Task<IActionResult> GetTopPages(
-        [FromQuery] DateOnly? from,
-        [FromQuery] DateOnly? to,
-        [FromQuery] int limit = 10,
-        CancellationToken cancellationToken = default)
+    public async Task<IActionResult> GetTopPages([FromQuery] DateOnly? from, [FromQuery] DateOnly? to, [FromQuery] int limit = 10, CancellationToken cancellationToken = default)
     {
         if (!ga4AnalyticsService.IsConfigured())
         {
@@ -140,18 +115,14 @@ public class GoogleAnalyticsController(
         }
 
         var (start, end) = ResolveRange(from, to);
-        var result = await ga4AnalyticsService.GetTopPagesAsync(start, end, Math.Clamp(limit, 1, 25), cancellationToken)
-            .ConfigureAwait(false);
+        var result = await ga4AnalyticsService.GetTopPagesAsync(start, end, Math.Clamp(limit, 1, 25), cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
     [Authorize]
     [HasPermission(Permissions.Admin.DashboardManagement.View)]
-    public async Task<IActionResult> GetDeviceBreakdown(
-        [FromQuery] DateOnly? from,
-        [FromQuery] DateOnly? to,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetDeviceBreakdown([FromQuery] DateOnly? from, [FromQuery] DateOnly? to, CancellationToken cancellationToken)
     {
         if (!ga4AnalyticsService.IsConfigured())
         {
@@ -159,18 +130,14 @@ public class GoogleAnalyticsController(
         }
 
         var (start, end) = ResolveRange(from, to);
-        var result = await ga4AnalyticsService.GetDeviceBreakdownAsync(start, end, cancellationToken).ConfigureAwait(false);
+        var result = await ga4AnalyticsService.GetDeviceBreakdownAsync(start, end, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
     [Authorize]
     [HasPermission(Permissions.Admin.DashboardManagement.View)]
-    public async Task<IActionResult> GetTopPageTitles(
-        [FromQuery] DateOnly? from,
-        [FromQuery] DateOnly? to,
-        [FromQuery] int limit = 10,
-        CancellationToken cancellationToken = default)
+    public async Task<IActionResult> GetTopPageTitles([FromQuery] DateOnly? from, [FromQuery] DateOnly? to, [FromQuery] int limit = 10, CancellationToken cancellationToken = default)
     {
         if (!ga4AnalyticsService.IsConfigured())
         {
@@ -178,18 +145,14 @@ public class GoogleAnalyticsController(
         }
 
         var (start, end) = ResolveRange(from, to);
-        var result = await ga4AnalyticsService.GetTopPageTitlesAsync(start, end, Math.Clamp(limit, 1, 25), cancellationToken)
-            .ConfigureAwait(false);
+        var result = await ga4AnalyticsService.GetTopPageTitlesAsync(start, end, Math.Clamp(limit, 1, 25), cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
     [Authorize]
     [HasPermission(Permissions.Admin.DashboardManagement.View)]
-    public async Task<IActionResult> GetOperatingSystemBreakdown(
-        [FromQuery] DateOnly? from,
-        [FromQuery] DateOnly? to,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetOperatingSystemBreakdown([FromQuery] DateOnly? from, [FromQuery] DateOnly? to, CancellationToken cancellationToken)
     {
         if (!ga4AnalyticsService.IsConfigured())
         {
@@ -197,18 +160,14 @@ public class GoogleAnalyticsController(
         }
 
         var (start, end) = ResolveRange(from, to);
-        var result = await ga4AnalyticsService.GetOperatingSystemBreakdownAsync(start, end, cancellationToken)
-            .ConfigureAwait(false);
+        var result = await ga4AnalyticsService.GetOperatingSystemBreakdownAsync(start, end, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
     [Authorize]
     [HasPermission(Permissions.Admin.DashboardManagement.View)]
-    public async Task<IActionResult> GetBrowserBreakdown(
-        [FromQuery] DateOnly? from,
-        [FromQuery] DateOnly? to,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetBrowserBreakdown([FromQuery] DateOnly? from, [FromQuery] DateOnly? to, CancellationToken cancellationToken)
     {
         if (!ga4AnalyticsService.IsConfigured())
         {
@@ -216,7 +175,7 @@ public class GoogleAnalyticsController(
         }
 
         var (start, end) = ResolveRange(from, to);
-        var result = await ga4AnalyticsService.GetBrowserBreakdownAsync(start, end, cancellationToken).ConfigureAwait(false);
+        var result = await ga4AnalyticsService.GetBrowserBreakdownAsync(start, end, cancellationToken);
         return HandleResult(result);
     }
 
@@ -230,7 +189,7 @@ public class GoogleAnalyticsController(
             return Ok(new Ga4RealtimeDto());
         }
 
-        var result = await ga4AnalyticsService.GetRealtimeAsync(cancellationToken).ConfigureAwait(false);
+        var result = await ga4AnalyticsService.GetRealtimeAsync(cancellationToken);
         return HandleResult(result);
     }
 

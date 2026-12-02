@@ -3,17 +3,14 @@ using Application.Features.Outputs.Commands.DeleteOutput;
 using Application.Features.Outputs.Commands.UpdateOutput;
 using Application.Features.Outputs.Queries.GetOutputById;
 using Application.Features.Outputs.Queries.GetOutputsList;
-using Asp.Versioning;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Sieve.Models;
-using Swashbuckle.AspNetCore.Annotations;
 using WebAPI.Controllers.Base;
 
 namespace WebAPI.Controllers.V1;
 
-[ApiVersion("1.0")]
 [Route("[controller]/[action]")]
 [ApiController]
 [Authorize]
@@ -34,19 +31,14 @@ public class OutputController(ISender sender) : ApiController
     }
 
     [HttpPost]
-    public async Task<IActionResult> CreateOutput(
-        [FromBody] CreateOutputCommand command,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> CreateOutput([FromBody] CreateOutputCommand command, CancellationToken cancellationToken)
     {
         var result = await sender.Send(command, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : BadRequest(result.Error);
     }
 
     [HttpPut]
-    public async Task<IActionResult> UpdateOutput(
-        int id,
-        [FromBody] UpdateOutputCommand request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> UpdateOutput(int id, [FromBody] UpdateOutputCommand request, CancellationToken cancellationToken)
     {
         var command = request with { Id = id };
         var result = await sender.Send(command, cancellationToken);

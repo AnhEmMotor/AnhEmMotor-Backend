@@ -1,75 +1,55 @@
-using Application.ApiContracts.ConversionTools.Responses;
-using Application.Common.Models;
-using Application.Features.ConversionTools.Commands.CreateConversionTool;
-using Application.Features.ConversionTools.Commands.DeleteConversionTool;
-using Application.Features.ConversionTools.Commands.UpdateConversionTool;
-using Application.Features.ConversionTools.Queries.GetConversionTools;
-using Asp.Versioning;
+using Application.Models.Request;
 using Domain.Constants.Permission;
 using Infrastructure.Authorization.Attribute;
-using MediatR;
+using Infrastructure.Services;
 using Microsoft.AspNetCore.Mvc;
-using Swashbuckle.AspNetCore.Annotations;
-using WebAPI.Controllers.Base;
 
-namespace WebAPI.Controllers.V1;
+namespace WebAPI.Controllers;
 
-[ApiVersion("1.0")]
+[ApiController]
 [Route("[controller]/[action]")]
-[ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
-public class ConversionToolController(IMediator mediator) : ApiController
+[RequiresAnyPermissions(Permissions.Admin.DashboardManagement.View,Permissions.Accountant.DashboardManagement.View,Permissions.Factory.DashboardManagement.View)]
+public class ConversionToolController : ControllerBase
 {
-    [HttpGet]
-    [RequiresAnyPermissions(
-        Permissions.Admin.DashboardManagement.View,
-        Permissions.Accountant.DashboardManagement.View,
-        Permissions.Factory.DashboardManagement.View)]
-    [ProducesResponseType(typeof(List<ConversionToolResponse>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
+    private readonly IS_ConversionTool _s_ConversionTool;
+
+    public ConversionToolController(IS_ConversionTool conversionToolService)
     {
-        var result = await mediator.Send(new GetConversionToolsQuery(), cancellationToken).ConfigureAwait(false);
-        return HandleResult(result);
+        _s_ConversionTool = conversionToolService;
     }
 
     [HttpPost]
-    [RequiresAnyPermissions(
-        Permissions.Admin.DashboardManagement.View,
-        Permissions.Accountant.DashboardManagement.View,
-        Permissions.Factory.DashboardManagement.View)]
-    [ProducesResponseType(typeof(ConversionToolResponse), StatusCodes.Status200OK)]
-    public async Task<IActionResult> Create(
-        [FromBody] CreateConversionToolCommand command,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> Create([FromQuery] MReq_ConversionTool request)
     {
-        var result = await mediator.Send(command, cancellationToken).ConfigureAwait(false);
-        return HandleResult(result);
+        var res = await _s_ConversionTool.Create(request);
+        return Ok(res);
     }
 
     [HttpPut]
-    [RequiresAnyPermissions(
-        Permissions.Admin.DashboardManagement.View,
-        Permissions.Accountant.DashboardManagement.View,
-        Permissions.Factory.DashboardManagement.View)]
-    [ProducesResponseType(typeof(ConversionToolResponse), StatusCodes.Status200OK)]
-    public async Task<IActionResult> Update(
-        int id,
-        [FromBody] UpdateConversionToolCommand command,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> Update([FromQuery] MReq_ConversionTool request)
     {
-        var cmd = command with { Id = id };
-        var result = await mediator.Send(cmd, cancellationToken).ConfigureAwait(false);
-        return HandleResult(result);
+        var res = await _s_ConversionTool.Update(request);
+        return Ok(res);
     }
 
     [HttpDelete]
-    [RequiresAnyPermissions(
-        Permissions.Admin.DashboardManagement.View,
-        Permissions.Accountant.DashboardManagement.View,
-        Permissions.Factory.DashboardManagement.View)]
-    [ProducesResponseType(typeof(bool), StatusCodes.Status200OK)]
-    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+    public async Task<IActionResult> Delete([FromQuery] int id)
     {
-        var result = await mediator.Send(new DeleteConversionToolCommand(id), cancellationToken).ConfigureAwait(false);
-        return HandleResult(result);
+        var res = await _s_ConversionTool.Delete(id);
+        return Ok(res);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetById([FromQuery] int id)
+    {
+        var res = await _s_ConversionTool.GetById(id);
+        return Ok(res);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetListByFullParam([FromQuery] MReq_ConversionTool_FullParam request)
+    {
+        var res = await _s_ConversionTool.GetListByFullParam(request);
+        return Ok(res);
     }
 }

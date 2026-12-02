@@ -3,63 +3,57 @@ using Application.Features.Bookings.Commands.CreateBooking;
 using Application.Features.Bookings.Commands.DeleteBooking;
 using Application.Features.Bookings.Commands.UpdateBooking;
 using Application.Features.Bookings.Queries.GetBookings;
-using Asp.Versioning;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Swashbuckle.AspNetCore.Annotations;
 using WebAPI.Controllers.Base;
 
 namespace WebAPI.Controllers.V1;
 
-[ApiVersion("1.0")]
 [Route("[controller]/[action]")]
 public class BookingsController(ISender sender) : ApiController
 {
     [HttpPost]
     [AllowAnonymous]
-    public async Task<IActionResult> CreateAsync(CreateBookingCommand command, CancellationToken cancellationToken)
+    public async Task<IActionResult> Create(CreateBookingCommand command, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(command, cancellationToken).ConfigureAwait(false);
+        var result = await sender.Send(command, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
     [Authorize]
-    public async Task<IActionResult> GetAllAsync(CancellationToken cancellationToken)
+    public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new GetBookingsQuery(), cancellationToken).ConfigureAwait(false);
+        var result = await sender.Send(new GetBookingsQuery(), cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [Authorize]
-    public async Task<IActionResult> ConfirmAsync(ConfirmBookingCommand command, CancellationToken cancellationToken)
+    public async Task<IActionResult> Confirm(ConfirmBookingCommand command, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(command, cancellationToken).ConfigureAwait(false);
+        var result = await sender.Send(command, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPut]
     [Authorize]
-    public async Task<IActionResult> UpdateAsync(
-        int id,
-        [FromBody] UpdateBookingCommand command,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> Update(int id, [FromBody] UpdateBookingCommand command, CancellationToken cancellationToken)
     {
         if (id != command.Id)
         {
             return BadRequest("Id in path does not match Id in body.");
         }
-        var result = await sender.Send(command, cancellationToken).ConfigureAwait(false);
+        var result = await sender.Send(command, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpDelete]
     [Authorize]
-    public async Task<IActionResult> DeleteAsync(int id, CancellationToken cancellationToken)
+    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new DeleteBookingCommand(id), cancellationToken).ConfigureAwait(false);
+        var result = await sender.Send(new DeleteBookingCommand(id), cancellationToken);
         return HandleResult(result);
     }
 }

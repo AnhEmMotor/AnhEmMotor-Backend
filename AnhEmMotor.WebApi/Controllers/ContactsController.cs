@@ -16,209 +16,147 @@ using Application.Features.Contacts.Queries.GetAssignableUsers;
 using Application.Features.Contacts.Queries.GetContacts;
 using Application.Features.Contacts.Queries.GetPaginatedContacts;
 using Application.Features.Contacts.Queries.GetSupportRequestTracking;
-using Asp.Versioning;
 using Domain.Constants.Permission;
 using Infrastructure.Authorization.Attribute;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Swashbuckle.AspNetCore.Annotations;
 using WebAPI.Controllers.Base;
 
 namespace WebAPI.Controllers.V1;
 
-[ApiVersion("1.0")]
 [Route("[controller]/[action]")]
-[ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
 public class ContactsController(ISender sender) : ApiController
 {
     [HttpPost]
     [AllowAnonymous]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> CreateAsync(CreateContactCommand command, CancellationToken cancellationToken)
+    public async Task<IActionResult> Create(CreateContactCommand command, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(command, cancellationToken).ConfigureAwait(false);
+        var result = await sender.Send(command, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [AllowAnonymous]
-    [ProducesResponseType(typeof(Result<CreateSupportRequestResponse>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> CreateSupportRequestAsync(
-        CreateSupportRequestCommand command,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> CreateSupportRequest(CreateSupportRequestCommand command, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(command, cancellationToken).ConfigureAwait(false);
+        var result = await sender.Send(command, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
     [AllowAnonymous]
-    [ProducesResponseType(typeof(SupportRequestTrackingResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetSupportRequestTrackingAsync(
-        int id,
-        [FromQuery] Guid token,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetSupportRequestTracking(int id, [FromQuery] Guid token, CancellationToken cancellationToken)
     {
         var result = await sender
-            .Send(new GetSupportRequestTrackingQuery(id, token), cancellationToken)
-            .ConfigureAwait(false);
+            .Send(new GetSupportRequestTrackingQuery(id, token), cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [AllowAnonymous]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> RateSupportEmployeeAsync(
-        int id,
-        CustomerSupportRatingRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> RateSupportEmployee(int id, CustomerSupportRatingRequest request, CancellationToken cancellationToken)
     {
         var result = await sender
-            .Send(new RateSupportEmployeeCommand(id, request), cancellationToken)
-            .ConfigureAwait(false);
+            .Send(new RateSupportEmployeeCommand(id, request), cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
     [Authorize]
-    [ProducesResponseType(typeof(List<object>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetAllAsync(CancellationToken cancellationToken)
+    public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new GetContactsQuery(), cancellationToken).ConfigureAwait(true);
+        var result = await sender.Send(new GetContactsQuery(), cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [AllowAnonymous]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> CreateFeedbackAsync(
-        CreateFeedbackCommand command,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> CreateFeedback(CreateFeedbackCommand command, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(command, cancellationToken).ConfigureAwait(true);
+        var result = await sender.Send(command, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [AllowAnonymous]
-    [ProducesResponseType(typeof(Result<JobApplicationResponse>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> CreateJobApplicationAsync(
-        CreateJobApplicationCommand command,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> CreateJobApplication(CreateJobApplicationCommand command, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(command, cancellationToken).ConfigureAwait(true);
+        var result = await sender.Send(command, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [AllowAnonymous]
     [Consumes("multipart/form-data")]
-    [ProducesResponseType(typeof(Result<string>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> UploadCvAsync(IFormFile file, CancellationToken cancellationToken)
+    public async Task<IActionResult> UploadCv(IFormFile file, CancellationToken cancellationToken)
     {
         if (file == null || file.Length == 0)
         {
             return BadRequest("File is empty.");
         }
         var command = new UploadCvCommand { FileContent = file.OpenReadStream(), FileName = file.FileName };
-        var result = await sender.Send(command, cancellationToken).ConfigureAwait(true);
+        var result = await sender.Send(command, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
     [Authorize]
-    public async Task<IActionResult> GetPaginatedAsync(
-        [FromQuery] string? contactType,
-        [FromQuery] string? status,
-        [FromQuery] Guid? assignedUserId,
-        [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 20,
-        CancellationToken cancellationToken = default)
+    public async Task<IActionResult> GetPaginated([FromQuery] string? contactType, [FromQuery] string? status, [FromQuery] Guid? assignedUserId, [FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken cancellationToken = default)
     {
         var query = new GetPaginatedContactsQuery(contactType, status, assignedUserId, page, pageSize);
-        var result = await sender.Send(query, cancellationToken).ConfigureAwait(true);
+        var result = await sender.Send(query, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPatch]
     [Authorize]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> UpdateStatusAsync(
-        int id,
-        [FromQuery] string contactType,
-        UpdateContactStatusRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> UpdateStatus(int id, [FromQuery] string contactType, UpdateContactStatusRequest request, CancellationToken cancellationToken)
     {
         var command = new UpdateContactStatusCommand(contactType, id, request);
-        var result = await sender.Send(command, cancellationToken).ConfigureAwait(true);
+        var result = await sender.Send(command, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPatch]
     [HasPermission(Permissions.Marketing.ContactManagement.Edit)]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> AssignAsync(
-        int id,
-        AssignSupportRequestCommand command,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> Assign(int id, AssignSupportRequestCommand command, CancellationToken cancellationToken)
     {
         var cmd = command with { SupportRequestId = id };
-        var result = await sender.Send(cmd, cancellationToken).ConfigureAwait(false);
+        var result = await sender.Send(cmd, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
     [HasPermission(Permissions.Marketing.ContactManagement.Edit)]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetAssignableUsersAsync(CancellationToken cancellationToken)
+    public async Task<IActionResult> GetAssignableUsers(CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new GetAssignableUsersQuery(), cancellationToken).ConfigureAwait(false);
+        var result = await sender.Send(new GetAssignableUsersQuery(), cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [HasPermission(Permissions.Marketing.ContactManagement.Edit)]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> RateSupportCustomerAsync(
-        int id,
-        SupportRatingRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> RateSupportCustomer(int id, SupportRatingRequest request, CancellationToken cancellationToken)
     {
         var result = await sender
-            .Send(new RateSupportCustomerCommand(id, request), cancellationToken)
-            .ConfigureAwait(false);
+            .Send(new RateSupportCustomerCommand(id, request), cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [Authorize]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> ReplyAsync(CreateContactReplyCommand command, CancellationToken cancellationToken)
+    public async Task<IActionResult> Reply(CreateContactReplyCommand command, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(command, cancellationToken).ConfigureAwait(false);
+        var result = await sender.Send(command, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPatch]
     [Authorize]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> UpdateInternalNoteAsync(
-        UpdateInternalNoteCommand command,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> UpdateInternalNote(UpdateInternalNoteCommand command, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(command, cancellationToken).ConfigureAwait(false);
+        var result = await sender.Send(command, cancellationToken);
         return HandleResult(result);
     }
 }

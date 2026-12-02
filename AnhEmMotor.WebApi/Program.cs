@@ -98,9 +98,12 @@ if (app.Environment.IsDevelopment())
             var provider = app.Services.GetRequiredService<IApiVersionDescriptionProvider>();
             foreach (var description in provider.ApiVersionDescriptions)
             {
+                var endpointName = provider.ApiVersionDescriptions.Count > 1
+                    ? $"AnhEmMotor Web API {description.GroupName.ToUpperInvariant()}"
+                    : "AnhEmMotor Web API";
                 options.SwaggerEndpoint(
                     $"/swagger/{description.GroupName}/swagger.json",
-                    description.GroupName.ToUpperInvariant());
+                    endpointName);
                 options.EnableFilter();
             }
             options.DocExpansion(DocExpansion.None);

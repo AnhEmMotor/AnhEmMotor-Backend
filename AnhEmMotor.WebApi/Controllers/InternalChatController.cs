@@ -19,11 +19,7 @@ namespace WebAPI.Controllers;
 [ApiController]
 [Authorize]
 [LocalhostOnly]
-public class InternalChatController(
-    UserManager<ApplicationUser> userManager,
-    ApplicationDBContext dbContext,
-    IConfiguration configuration,
-    IChatRunWriter chatRunWriter) : ControllerBase
+public class InternalChatController(UserManager<ApplicationUser> userManager, ApplicationDBContext dbContext, IConfiguration configuration, IChatRunWriter chatRunWriter) : ControllerBase
 {
     [HttpPost]
     public async Task<IActionResult> GetContext([FromBody] ContextRequest request, CancellationToken cancellationToken)
@@ -85,10 +81,7 @@ public class InternalChatController(
     }
 
     [HttpPost]
-    public async Task<IActionResult> UpdateRoutingContext(
-        Guid sessionId,
-        [FromBody] UpdateRoutingContextRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> UpdateRoutingContext(Guid sessionId, [FromBody] UpdateRoutingContextRequest request, CancellationToken cancellationToken)
     {
         var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (!Guid.TryParse(userIdString, out Guid userId))

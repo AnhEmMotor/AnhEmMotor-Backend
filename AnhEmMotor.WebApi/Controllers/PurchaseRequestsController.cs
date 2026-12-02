@@ -20,242 +20,163 @@ using Application.Features.PurchaseRequests.Queries.GetPurchaseRequestAuditLogs;
 using Application.Features.PurchaseRequests.Queries.GetPurchaseRequestById;
 using Application.Features.PurchaseRequests.Queries.GetPurchaseRequests;
 using Application.Features.PurchaseRequests.Queries.GetPurchaseRequestStatusList;
-using Asp.Versioning;
 using Domain.Constants.Permission;
-using Domain.Primitives;
 using Infrastructure.Authorization.Attribute;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Sieve.Models;
-using Swashbuckle.AspNetCore.Annotations;
-using System;
 using WebAPI.Controllers.Base;
 
 namespace WebAPI.Controllers.V1
 {
-    [ApiVersion("1.0")]
     [Route("[controller]/[action]")]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
     public class PurchaseRequestsController(IMediator mediator) : ApiController
     {
         [HttpPost]
         [HasPermission(Permissions.Warehouse.PurchaseRequestManagement.Create)]
-        [ProducesResponseType(typeof(PurchaseRequestDetailResponse), StatusCodes.Status201Created)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
-        public async Task<IActionResult> CreateAsync(
-            [FromBody] CreatePurchaseRequestCommand command,
-            CancellationToken cancellationToken)
+        public async Task<IActionResult> Create([FromBody] CreatePurchaseRequestCommand command, CancellationToken cancellationToken)
         {
             var result = await mediator.Send(
                 new CreatePurchaseRequestCommand { Note = command.Note, Items = command.Items, },
-                cancellationToken)
-                .ConfigureAwait(false);
+                cancellationToken);
             return HandleResult(result);
         }
 
         [HttpPut]
         [HasPermission(Permissions.Warehouse.PurchaseRequestManagement.Edit)]
-        [ProducesResponseType(typeof(PurchaseRequestDetailResponse), StatusCodes.Status200OK)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-        public async Task<IActionResult> UpdateAsync(
-            int id,
-            [FromBody] UpdatePurchaseRequestCommand command,
-            CancellationToken cancellationToken)
+        public async Task<IActionResult> Update(int id, [FromBody] UpdatePurchaseRequestCommand command, CancellationToken cancellationToken)
         {
             var result = await mediator.Send(
                 new UpdatePurchaseRequestCommand { Id = id, Note = command.Note, Items = command.Items },
-                cancellationToken)
-                .ConfigureAwait(false);
+                cancellationToken);
             return HandleResult(result);
         }
 
         [HttpDelete]
         [HasPermission(Permissions.Warehouse.PurchaseRequestManagement.Delete)]
-        [ProducesResponseType(StatusCodes.Status204NoContent)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-        public async Task<IActionResult> DeleteAsync(int id, CancellationToken cancellationToken)
+        public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
         {
-            var result = await mediator.Send(new DeletePurchaseRequestCommand(id), cancellationToken)
-                .ConfigureAwait(false);
+            var result = await mediator.Send(new DeletePurchaseRequestCommand(id), cancellationToken);
             return HandleResult(result);
         }
 
         [HttpPost]
         [HasPermission(Permissions.Warehouse.PurchaseRequestManagement.Send)]
-        [ProducesResponseType(StatusCodes.Status204NoContent)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-        public async Task<IActionResult> SendAsync(int id, CancellationToken cancellationToken)
+        public async Task<IActionResult> Send(int id, CancellationToken cancellationToken)
         {
-            var result = await mediator.Send(new SendPurchaseRequestCommand(id), cancellationToken)
-                .ConfigureAwait(false);
+            var result = await mediator.Send(new SendPurchaseRequestCommand(id), cancellationToken);
             return HandleResult(result);
         }
 
         [HttpPatch]
         [HasPermission(Permissions.Warehouse.PurchaseRequestManagement.ApproveReject)]
-        [ProducesResponseType(StatusCodes.Status204NoContent)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-        public async Task<IActionResult> ApproveRejectAsync(
-            int id,
-            [FromBody] ApproveRejectPurchaseRequestRequest request,
-            CancellationToken cancellationToken)
+        public async Task<IActionResult> ApproveReject(int id, [FromBody] ApproveRejectPurchaseRequestRequest request, CancellationToken cancellationToken)
         {
-            var result = await mediator.Send(
-                new ApproveRejectPurchaseRequestCommand(id, request.Status),
-                cancellationToken)
-                .ConfigureAwait(false);
+            var result = await mediator.Send(new ApproveRejectPurchaseRequestCommand(id, request.Status), cancellationToken);
             return HandleResult(result);
         }
 
         [HttpGet]
-        [RequiresAnyPermissions(
-            Permissions.Warehouse.PurchaseRequestManagement.View,
-            Permissions.Warehouse.PurchaseRequestManagement.Create,
-            Permissions.Warehouse.PurchaseRequestManagement.Edit)]
-        [ProducesResponseType(typeof(Dictionary<string, string>), StatusCodes.Status200OK)]
-        public async Task<IActionResult> GetPurchaseRequestStatusesAsync(CancellationToken cancellationToken)
+        [RequiresAnyPermissions(Permissions.Warehouse.PurchaseRequestManagement.View, Permissions.Warehouse.PurchaseRequestManagement.Create, Permissions.Warehouse.PurchaseRequestManagement.Edit)]
+        public async Task<IActionResult> GetPurchaseRequestStatuses(CancellationToken cancellationToken)
         {
-            var result = await mediator.Send(new GetPurchaseRequestStatusListQuery(), cancellationToken)
-                .ConfigureAwait(true);
+            var result = await mediator.Send(new GetPurchaseRequestStatusListQuery(), cancellationToken);
             return HandleResult(result);
         }
 
         [HttpGet]
         [HasPermission(Permissions.Warehouse.PurchaseRequestManagement.View)]
-        [ProducesResponseType(typeof(PagedResult<PurchaseRequestListResponse>), StatusCodes.Status200OK)]
-        public async Task<IActionResult> GetAllAsync(
-            [FromQuery] SieveModel sieveModel,
-            CancellationToken cancellationToken)
+        public async Task<IActionResult> GetAll([FromQuery] SieveModel sieveModel, CancellationToken cancellationToken)
         {
             var result = await mediator.Send(
                 new GetPurchaseRequestsQuery { SieveModel = sieveModel },
-                cancellationToken)
-                .ConfigureAwait(false);
+                cancellationToken);
             return HandleResult(result);
         }
 
         [HttpGet]
-        [RequiresAnyPermissions(
-            Permissions.Warehouse.ReceiptManagement.Create,
-            Permissions.Warehouse.ReceiptManagement.Edit)]
-        [ProducesResponseType(typeof(PagedResult<PurchaseRequestListResponse>), StatusCodes.Status200OK)]
-        public async Task<IActionResult> GetApprovedAsync(
-            [FromQuery] SieveModel sieveModel,
-            CancellationToken cancellationToken)
+        [RequiresAnyPermissions(Permissions.Warehouse.ReceiptManagement.Create, Permissions.Warehouse.ReceiptManagement.Edit)]
+        public async Task<IActionResult> GetApproved([FromQuery] SieveModel sieveModel, CancellationToken cancellationToken)
         {
             var result = await mediator.Send(
                 new GetApprovedPurchaseRequestsQuery { SieveModel = sieveModel },
-                cancellationToken)
-                .ConfigureAwait(false);
+                cancellationToken);
             return HandleResult(result);
         }
 
         [HttpGet]
-        [RequiresAnyPermissions(
-            Permissions.Warehouse.ReceiptManagement.Create,
-            Permissions.Warehouse.ReceiptManagement.Edit)]
-        [ProducesResponseType(typeof(ApprovedPurchaseRequestDetailResponse), StatusCodes.Status200OK)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-        public async Task<IActionResult> GetApprovedByIdAsync(
-            int id,
-            [FromQuery] int? excludePurchaseOrderId,
-            CancellationToken cancellationToken)
+        [RequiresAnyPermissions(Permissions.Warehouse.ReceiptManagement.Create, Permissions.Warehouse.ReceiptManagement.Edit)]
+        public async Task<IActionResult> GetApprovedById(int id, [FromQuery] int? excludePurchaseOrderId, CancellationToken cancellationToken)
         {
-            var result = await mediator.Send(
-                new GetApprovedPurchaseRequestByIdQuery(id, excludePurchaseOrderId),
-                cancellationToken)
-                .ConfigureAwait(true);
+            var result = await mediator.Send(new GetApprovedPurchaseRequestByIdQuery(id, excludePurchaseOrderId), cancellationToken);
             return HandleResult(result);
         }
 
         [HttpGet]
         [HasPermission(Permissions.Warehouse.PurchaseRequestManagement.View)]
-        [ProducesResponseType(typeof(PurchaseRequestDetailResponse), StatusCodes.Status200OK)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-        public async Task<IActionResult> GetByIdAsync(int id, CancellationToken cancellationToken)
+        public async Task<IActionResult> GetById(int id, CancellationToken cancellationToken)
         {
-            var result = await mediator.Send(new GetPurchaseRequestByIdQuery(id), cancellationToken)
-                .ConfigureAwait(false);
+            var result = await mediator.Send(new GetPurchaseRequestByIdQuery(id), cancellationToken);
             return HandleResult(result);
         }
 
         [HttpGet]
         [HasPermission(Permissions.Warehouse.PurchaseRequestManagement.View)]
-        [ProducesResponseType(typeof(List<PurchaseRequestAuditLogResponse>), StatusCodes.Status200OK)]
-        public async Task<IActionResult> GetPurchaseRequestAuditLogsAsync(int id, CancellationToken cancellationToken)
+        public async Task<IActionResult> GetPurchaseRequestAuditLogs(int id, CancellationToken cancellationToken)
         {
             var query = new GetPurchaseRequestAuditLogsQuery { Id = id };
-            var result = await mediator.Send(query, cancellationToken).ConfigureAwait(true);
+            var result = await mediator.Send(query, cancellationToken);
             return HandleResult(result);
         }
 
         [HttpDelete]
         [HasPermission(Permissions.Warehouse.PurchaseRequestManagement.Delete)]
-        [ProducesResponseType(typeof(Result<int>), StatusCodes.Status200OK)]
-        public async Task<IActionResult> DeleteManyPurchaseRequestsAsync(
-            [FromBody] DeleteManyPurchaseRequestsCommand command,
-            CancellationToken cancellationToken)
+        public async Task<IActionResult> DeleteManyPurchaseRequests([FromBody] DeleteManyPurchaseRequestsCommand command, CancellationToken cancellationToken)
         {
-            var result = await mediator.Send(command, cancellationToken).ConfigureAwait(false);
+            var result = await mediator.Send(command, cancellationToken);
             return HandleResult(result);
         }
 
         [HttpPost]
         [HasPermission(Permissions.Warehouse.PurchaseRequestManagement.Delete)]
-        [ProducesResponseType(typeof(Result<int>), StatusCodes.Status200OK)]
-        public async Task<IActionResult> RestorePurchaseRequestAsync(int id, CancellationToken cancellationToken)
+        public async Task<IActionResult> RestorePurchaseRequest(int id, CancellationToken cancellationToken)
         {
             var command = new RestorePurchaseRequestCommand { Id = id };
-            var result = await mediator.Send(command, cancellationToken).ConfigureAwait(false);
+            var result = await mediator.Send(command, cancellationToken);
             return HandleResult(result);
         }
 
         [HttpPost]
         [HasPermission(Permissions.Warehouse.PurchaseRequestManagement.Delete)]
-        [ProducesResponseType(typeof(Result<int>), StatusCodes.Status200OK)]
-        public async Task<IActionResult> RestoreManyPurchaseRequestsAsync(
-            [FromBody] RestoreManyPurchaseRequestsCommand command,
-            CancellationToken cancellationToken)
+        public async Task<IActionResult> RestoreManyPurchaseRequests([FromBody] RestoreManyPurchaseRequestsCommand command, CancellationToken cancellationToken)
         {
-            var result = await mediator.Send(command, cancellationToken).ConfigureAwait(false);
+            var result = await mediator.Send(command, cancellationToken);
             return HandleResult(result);
         }
 
         [HttpPost]
         [HasPermission(Permissions.Warehouse.PurchaseRequestManagement.Create)]
-        [ProducesResponseType(typeof(Result<int>), StatusCodes.Status200OK)]
-        public async Task<IActionResult> CloneManyPurchaseRequestsAsync(
-            [FromBody] CloneManyPurchaseRequestsCommand command,
-            CancellationToken cancellationToken)
+        public async Task<IActionResult> CloneManyPurchaseRequests([FromBody] CloneManyPurchaseRequestsCommand command, CancellationToken cancellationToken)
         {
-            var result = await mediator.Send(command, cancellationToken).ConfigureAwait(false);
+            var result = await mediator.Send(command, cancellationToken);
             return HandleResult(result);
         }
 
         [HttpPost]
         [HasPermission(Permissions.Warehouse.PurchaseRequestManagement.Create)]
         [Consumes("multipart/form-data")]
-        [ProducesResponseType(typeof(Result<ImportPurchaseRequestsResult>), StatusCodes.Status200OK)]
-        public async Task<IActionResult> ImportPurchaseRequestsAsync(
-            [FromForm] ImportPurchaseRequestsCommand command,
-            CancellationToken cancellationToken)
+        public async Task<IActionResult> ImportPurchaseRequests([FromForm] ImportPurchaseRequestsCommand command, CancellationToken cancellationToken)
         {
-            var result = await mediator.Send(command, cancellationToken).ConfigureAwait(false);
+            var result = await mediator.Send(command, cancellationToken);
             return HandleResult(result);
         }
 
         [HttpGet]
         [HasPermission(Permissions.Warehouse.PurchaseRequestManagement.Create)]
-        [ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK)]
-        public async Task<IActionResult> GetImportTemplateAsync(CancellationToken cancellationToken)
+        public async Task<IActionResult> GetImportTemplate(CancellationToken cancellationToken)
         {
             var query = new GetImportPurchaseRequestTemplateQuery();
-            var result = await mediator.Send(query, cancellationToken).ConfigureAwait(false);
+            var result = await mediator.Send(query, cancellationToken);
             if (result.IsSuccess)
             {
                 return File(
@@ -268,13 +189,10 @@ namespace WebAPI.Controllers.V1
 
         [HttpGet]
         [HasPermission(Permissions.Warehouse.PurchaseRequestManagement.View)]
-        [ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK)]
-        public async Task<IActionResult> ExportPurchaseRequestsAsync(
-            [FromQuery] SieveModel sieveModel,
-            CancellationToken cancellationToken)
+        public async Task<IActionResult> ExportPurchaseRequests([FromQuery] SieveModel sieveModel, CancellationToken cancellationToken)
         {
             var query = new ExportPurchaseRequestsQuery { SieveModel = sieveModel };
-            var result = await mediator.Send(query, cancellationToken).ConfigureAwait(false);
+            var result = await mediator.Send(query, cancellationToken);
             return File(
                 result,
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -283,13 +201,10 @@ namespace WebAPI.Controllers.V1
 
         [HttpGet]
         [HasPermission(Permissions.Warehouse.PurchaseRequestManagement.View)]
-        [ProducesResponseType(typeof(PagedResult<PurchaseRequestListResponse>), StatusCodes.Status200OK)]
-        public async Task<IActionResult> GetDeletedPurchaseRequestsAsync(
-            [FromQuery] SieveModel sieveModel,
-            CancellationToken cancellationToken)
+        public async Task<IActionResult> GetDeletedPurchaseRequests([FromQuery] SieveModel sieveModel, CancellationToken cancellationToken)
         {
             var query = new GetDeletedPurchaseRequestsListQuery { SieveModel = sieveModel };
-            var result = await mediator.Send(query, cancellationToken).ConfigureAwait(false);
+            var result = await mediator.Send(query, cancellationToken);
             return HandleResult(result);
         }
     }

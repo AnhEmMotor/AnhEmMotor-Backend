@@ -4,30 +4,21 @@ using Application.Common.Models;
 using Application.Features.PurchaseInvoices.Commands.CreatePurchaseInvoice;
 using Application.Features.PurchaseInvoices.Queries.GetPurchaseInvoiceById;
 using Application.Features.PurchaseInvoices.Queries.GetPurchaseInvoices;
-using Asp.Versioning;
 using Domain.Constants.Permission;
-using Domain.Primitives;
 using Infrastructure.Authorization.Attribute;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Sieve.Models;
-using Swashbuckle.AspNetCore.Annotations;
 using WebAPI.Controllers.Base;
 
 namespace WebAPI.Controllers.V1
 {
-    [ApiVersion("1.0")]
     [Route("[controller]/[action]")]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
     public class PurchaseInvoicesController(IMediator mediator) : ApiController
     {
         [HttpPost]
         [HasPermission(PurchaseInvoices.Create)]
-        [ProducesResponseType(typeof(PurchaseInvoiceDetailResponse), StatusCodes.Status201Created)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
-        public async Task<IActionResult> CreateAsync(
-            [FromBody] CreatePurchaseInvoiceRequest request,
-            CancellationToken cancellationToken)
+        public async Task<IActionResult> Create([FromBody] CreatePurchaseInvoiceRequest request, CancellationToken cancellationToken)
         {
             var result = await mediator.Send(
                 new CreatePurchaseInvoiceCommand
@@ -49,33 +40,25 @@ namespace WebAPI.Controllers.V1
                     Notes = request.Notes,
                     Items = request.Items,
                 },
-                cancellationToken)
-                .ConfigureAwait(false);
+                cancellationToken);
             return HandleCreated(result);
         }
 
         [HttpGet]
         [HasPermission(PurchaseInvoices.View)]
-        [ProducesResponseType(typeof(PagedResult<PurchaseInvoiceListResponse>), StatusCodes.Status200OK)]
-        public async Task<IActionResult> GetAllAsync(
-            [FromQuery] SieveModel sieveModel,
-            CancellationToken cancellationToken)
+        public async Task<IActionResult> GetAll([FromQuery] SieveModel sieveModel, CancellationToken cancellationToken)
         {
             var result = await mediator.Send(
                 new GetPurchaseInvoicesQuery { SieveModel = sieveModel },
-                cancellationToken)
-                .ConfigureAwait(false);
+                cancellationToken);
             return HandleResult(result);
         }
 
         [HttpGet]
         [HasPermission(PurchaseInvoices.View)]
-        [ProducesResponseType(typeof(PurchaseInvoiceDetailResponse), StatusCodes.Status200OK)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-        public async Task<IActionResult> GetByIdAsync(int id, CancellationToken cancellationToken)
+        public async Task<IActionResult> GetById(int id, CancellationToken cancellationToken)
         {
-            var result = await mediator.Send(new GetPurchaseInvoiceByIdQuery(id), cancellationToken)
-                .ConfigureAwait(false);
+            var result = await mediator.Send(new GetPurchaseInvoiceByIdQuery(id), cancellationToken);
             return HandleResult(result);
         }
     }

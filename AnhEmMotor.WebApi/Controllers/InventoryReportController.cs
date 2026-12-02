@@ -1,52 +1,65 @@
-using Application.ApiContracts.InventoryReport.Responses;
-using Application.Common.Models;
-using Application.Features.InventoryReports.Queries.ExportInventoryReport;
-using Application.Features.InventoryReports.Queries.GetInventoryReportDetail;
-using Application.Features.InventoryReports.Queries.GetInventoryReportSummary;
-using Domain.Primitives;
+using Application.Features.InventoryLedgers.Queries.ExportInventoryLedger;
+using Application.Features.InventoryLedgers.Queries.GetInventoryLedger;
+using Application.Models.Request;
+using Domain.Constants.Permission;
+using Infrastructure.Authorization.Attribute;
+using Infrastructure.Services;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using WebAPI.Controllers.Base;
 
-namespace WebAPI.Controllers.V1;
+namespace WebAPI.Controllers;
 
-[ApiController]
 [Route("[controller]/[action]")]
-[ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
-public class InventoryReportController(IMediator mediator) : ApiController
+public class InventoryReportController : ApiController
 {
-    [HttpGet]
-    [ProducesResponseType(typeof(PagedResult<InventoryReportSummaryResponse>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetInventoryReportSummaryAsync(
-        [FromQuery] GetInventoryReportSummaryQuery query,
-        CancellationToken cancellationToken)
+    private readonly IS_InventoryReport _s_InventoryReport;
+    private readonly IMediator _mediator;
+
+    public InventoryReportController(IS_InventoryReport inventoryReportService, IMediator mediator)
     {
-        var result = await mediator.Send(query, cancellationToken).ConfigureAwait(true);
-        return HandleResult(result);
+        _s_InventoryReport = inventoryReportService;
+        _mediator = mediator;
     }
 
     [HttpGet]
-    [ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> ExportInventoryReportAsync(
-        [FromQuery] ExportInventoryReportQuery query,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetInventoryReportSummary([FromQuery] MReq_InventoryReport_Summary request)
     {
-        var result = await mediator.Send(query, cancellationToken).ConfigureAwait(true);
-        return HandleResult(result);
+        var res = await _s_InventoryReport.GetInventoryReportSummary(request);
+        return Ok(res);
     }
 
     [HttpGet]
-    [ProducesResponseType(typeof(InventoryReportDetailResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetInventoryReportDetailAsync(
-        [FromQuery] int variantId,
-        [FromQuery] int? colorId,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> ExportInventoryReport([FromQuery] MReq_InventoryReport_Export request)
     {
-        var query = new GetInventoryReportDetailQuery { VariantId = variantId, ColorId = colorId };
-        var result = await mediator.Send(query, cancellationToken).ConfigureAwait(true);
+        var res = await _s_InventoryReport.ExportInventoryReport(request);
+        if (res.result == 1 && res.data != null)
+        {
+            return File(res.data.FileContents, res.data.ContentType, res.data.FileName);
+        }
+        return Ok(res);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetInventoryReportDetail([FromQuery] int variantId, [FromQuery] int? colorId)
+    {
+        var res = await _s_InventoryReport.GetInventoryReportDetail(variantId, colorId);
+        return Ok(res);
+    }
+
+    [HttpGet("/InventoryLedgers/GetInventoryLedger")]
+    [HasPermission(Permissions.Warehouse.ReceiptManagement.View)]
+    public async Task<IActionResult> GetInventoryLedger([FromQuery] GetInventoryLedgerQuery query, CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(query, cancellationToken);
+        return HandleResult(result);
+    }
+
+    [HttpGet("/InventoryLedgers/ExportInventoryLedger")]
+    [HasPermission(Permissions.Warehouse.ReceiptManagement.View)]
+    public async Task<IActionResult> ExportInventoryLedger([FromQuery] ExportInventoryLedgerQuery query, CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(query, cancellationToken);
         return HandleResult(result);
     }
 }

@@ -2,27 +2,21 @@ using Application.ApiContracts.Admin.Workshop.Responses;
 using Application.Common.Models;
 using Application.Features.WarrantyClaims.Commands;
 using Application.Features.WarrantyClaims.Queries;
-using Asp.Versioning;
 using Domain.Constants.Permission;
-using Domain.Primitives;
 using Infrastructure.Authorization.Attribute;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Sieve.Models;
-using Swashbuckle.AspNetCore.Annotations;
 using WebAPI.Controllers.Base;
 
 namespace WebAPI.Controllers.V1;
 
-[ApiVersion("1.0")]
 [Route("[controller]/[action]")]
-[ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
 public class WarrantyClaimsController(ISender sender) : ApiController
 {
     [HttpGet]
     [HasPermission(Permissions.Factory.RepairOrderManagement.View)]
-    [ProducesResponseType(typeof(PagedResult<WarrantyClaimResponse>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetListAsync([FromQuery] SieveModel sieve, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetList([FromQuery] SieveModel sieve, CancellationToken cancellationToken)
     {
         var result = await sender.Send(new GetWarrantyClaimsListQuery { Sieve = sieve }, cancellationToken);
         return HandleResult(result);
@@ -30,8 +24,7 @@ public class WarrantyClaimsController(ISender sender) : ApiController
 
     [HttpGet]
     [HasPermission(Permissions.Factory.RepairOrderManagement.View)]
-    [ProducesResponseType(typeof(WarrantyClaimDetailResponse), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetDetailAsync(int id, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetDetail(int id, CancellationToken cancellationToken)
     {
         var result = await sender.Send(new GetWarrantyClaimDetailQuery { Id = id }, cancellationToken);
         return HandleResult(result);
@@ -39,8 +32,7 @@ public class WarrantyClaimsController(ISender sender) : ApiController
 
     [HttpGet]
     [HasPermission(Permissions.Factory.RepairOrderManagement.View)]
-    [ProducesResponseType(typeof(IEnumerable<WarrantyHistoryResponse>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetHistoryByVehicleAsync(int vehicleId, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetHistoryByVehicle(int vehicleId, CancellationToken cancellationToken)
     {
         var result = await sender.Send(new GetWarrantyHistoryQuery(vehicleId), cancellationToken);
         return HandleResult(result);
@@ -48,10 +40,7 @@ public class WarrantyClaimsController(ISender sender) : ApiController
 
     [HttpPost]
     [HasPermission(Permissions.Factory.RepairOrderManagement.Create)]
-    [ProducesResponseType(typeof(int), StatusCodes.Status201Created)]
-    public async Task<IActionResult> CreateAsync(
-        [FromBody] CreateWarrantyClaimCommand command,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> Create([FromBody] CreateWarrantyClaimCommand command, CancellationToken cancellationToken)
     {
         var result = await sender.Send(command, cancellationToken);
         if (!result.IsSuccess)
@@ -61,8 +50,7 @@ public class WarrantyClaimsController(ISender sender) : ApiController
 
     [HttpDelete]
     [HasPermission(Permissions.Factory.RepairOrderManagement.AssignTechnician)]
-    [ProducesResponseType(typeof(Result), StatusCodes.Status200OK)]
-    public async Task<IActionResult> DeleteAsync(int id, CancellationToken cancellationToken)
+    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
     {
         var result = await sender.Send(new DeleteWarrantyClaimCommand(id), cancellationToken);
         return HandleResult(result);
@@ -70,11 +58,7 @@ public class WarrantyClaimsController(ISender sender) : ApiController
 
     [HttpPatch]
     [HasPermission(Permissions.Factory.RepairOrderManagement.AssignTechnician)]
-    [ProducesResponseType(typeof(bool), StatusCodes.Status200OK)]
-    public async Task<IActionResult> UpdateStatusAsync(
-        int id,
-        [FromBody] UpdateWarrantyClaimCommand command,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> UpdateStatus(int id, [FromBody] UpdateWarrantyClaimCommand command, CancellationToken cancellationToken)
     {
         var merged = command with { Id = id };
         var result = await sender.Send(merged, cancellationToken);

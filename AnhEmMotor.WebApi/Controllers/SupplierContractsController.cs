@@ -12,88 +12,60 @@ using Application.Features.SupplierContracts.Queries.GetSupplierContractById;
 using Application.Features.SupplierContracts.Queries.GetSupplierContractsList;
 using Application.Features.SupplierContracts.Queries.GetSupplierContractStatistics;
 using Application.Features.Suppliers.Queries.GetSuppliersList;
-using Asp.Versioning;
 using Domain.Constants.Permission;
 using Domain.Constants.RouteNames;
-using Domain.Primitives;
 using Infrastructure.Authorization.Attribute;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Sieve.Models;
-using Swashbuckle.AspNetCore.Annotations;
 using WebAPI.Controllers.Base;
 
 namespace WebAPI.Controllers.V1;
 
-[ApiVersion("1.0")]
 [Route("[controller]/[action]")]
-[ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
 public class SupplierContractsController(IMediator mediator) : ApiController
 {
     [HttpGet]
-    [RequiresAnyPermissions(
-        Permissions.Warehouse.SupplierManagement.View,
-        Permissions.Warehouse.SupplierManagement.View,
-        Permissions.Accountant.SupplierContractManagement.View)]
-    [ProducesResponseType(typeof(PagedResult<SupplierContractResponse>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetSupplierContractsAsync(
-        [FromQuery] SieveModel sieveModel,
-        CancellationToken cancellationToken)
+    [RequiresAnyPermissions(Permissions.Warehouse.SupplierManagement.View, Permissions.Warehouse.SupplierManagement.View, Permissions.Accountant.SupplierContractManagement.View)]
+    public async Task<IActionResult> GetSupplierContracts([FromQuery] SieveModel sieveModel, CancellationToken cancellationToken)
     {
         var query = new GetSupplierContractsListQuery { SieveModel = sieveModel };
-        var result = await mediator.Send(query, cancellationToken).ConfigureAwait(true);
+        var result = await mediator.Send(query, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
-    [RequiresAnyPermissions(
-        Permissions.Warehouse.SupplierManagement.View,
-        Permissions.Accountant.SupplierContractManagement.View)]
-    [ProducesResponseType(typeof(PagedResult<SupplierContractResponse>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetDeletedSupplierContractsAsync(
-        [FromQuery] SieveModel sieveModel,
-        CancellationToken cancellationToken)
+    [RequiresAnyPermissions(Permissions.Warehouse.SupplierManagement.View, Permissions.Accountant.SupplierContractManagement.View)]
+    public async Task<IActionResult> GetDeletedSupplierContracts([FromQuery] SieveModel sieveModel, CancellationToken cancellationToken)
     {
         var query = new GetDeletedSupplierContractsListQuery { SieveModel = sieveModel };
-        var result = await mediator.Send(query, cancellationToken).ConfigureAwait(true);
+        var result = await mediator.Send(query, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet(Name = SupplierContract.GetById)]
-    [RequiresAnyPermissions(
-        Permissions.Warehouse.SupplierManagement.View,
-        Permissions.Accountant.SupplierContractManagement.View)]
-    [ProducesResponseType(typeof(SupplierContractDetailResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetSupplierContractByIdAsync(Guid id, CancellationToken cancellationToken)
+    [RequiresAnyPermissions(Permissions.Warehouse.SupplierManagement.View, Permissions.Accountant.SupplierContractManagement.View)]
+    public async Task<IActionResult> GetSupplierContractById(Guid id, CancellationToken cancellationToken)
     {
         var query = new GetSupplierContractByIdQuery(id);
-        var result = await mediator.Send(query, cancellationToken).ConfigureAwait(true);
+        var result = await mediator.Send(query, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
-    [RequiresAnyPermissions(
-        Permissions.Warehouse.SupplierManagement.View,
-        Permissions.Accountant.SupplierContractManagement.View)]
-    [ProducesResponseType(typeof(List<SupplierContractAuditLogResponse>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetSupplierContractAuditLogsAsync(Guid id, CancellationToken cancellationToken)
+    [RequiresAnyPermissions(Permissions.Warehouse.SupplierManagement.View, Permissions.Accountant.SupplierContractManagement.View)]
+    public async Task<IActionResult> GetSupplierContractAuditLogs(Guid id, CancellationToken cancellationToken)
     {
         var query = new GetSupplierContractAuditLogsQuery { SupplierContractId = id };
-        var result = await mediator.Send(query, cancellationToken).ConfigureAwait(true);
+        var result = await mediator.Send(query, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
-    [RequiresAnyPermissions(
-        Permissions.Warehouse.SupplierManagement.Create,
-        Permissions.Accountant.SupplierContractManagement.Create)]
-    [ProducesResponseType(typeof(SupplierContractResponse), StatusCodes.Status201Created)]
-    public async Task<IActionResult> CreateSupplierContractAsync(
-        [FromBody] CreateSupplierContractCommand request,
-        CancellationToken cancellationToken)
+    [RequiresAnyPermissions(Permissions.Warehouse.SupplierManagement.Create, Permissions.Accountant.SupplierContractManagement.Create)]
+    public async Task<IActionResult> CreateSupplierContract([FromBody] CreateSupplierContractCommand request, CancellationToken cancellationToken)
     {
-        var result = await mediator.Send(request, cancellationToken).ConfigureAwait(true);
+        var result = await mediator.Send(request, cancellationToken);
         return HandleCreated(
             result,
             SupplierContract.GetById,
@@ -101,91 +73,60 @@ public class SupplierContractsController(IMediator mediator) : ApiController
     }
 
     [HttpPut]
-    [RequiresAnyPermissions(
-        Permissions.Warehouse.SupplierManagement.Edit,
-        Permissions.Accountant.SupplierContractManagement.Edit)]
-    [ProducesResponseType(typeof(SupplierContractResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> UpdateSupplierContractAsync(
-        Guid id,
-        [FromBody] UpdateSupplierContractRequest request,
-        CancellationToken cancellationToken)
+    [RequiresAnyPermissions(Permissions.Warehouse.SupplierManagement.Edit, Permissions.Accountant.SupplierContractManagement.Edit)]
+    public async Task<IActionResult> UpdateSupplierContract(Guid id, [FromBody] UpdateSupplierContractRequest request, CancellationToken cancellationToken)
     {
         var command = new UpdateSupplierContractCommand(id, request);
-        var result = await mediator.Send(command, cancellationToken).ConfigureAwait(true);
+        var result = await mediator.Send(command, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
-    [RequiresAnyPermissions(
-        Permissions.Warehouse.SupplierManagement.Edit,
-        Permissions.Accountant.SupplierContractManagement.Edit)]
+    [RequiresAnyPermissions(Permissions.Warehouse.SupplierManagement.Edit, Permissions.Accountant.SupplierContractManagement.Edit)]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(11 * 1024 * 1024)]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> UploadSupplierContractFileAsync(
-        Guid id,
-        IFormFile? file,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> UploadSupplierContractFile(Guid id, IFormFile? file, CancellationToken cancellationToken)
     {
         if (file is null || file.Length == 0)
             return BadRequest(new { message = "File hợp đồng trống hoặc không hợp lệ." });
         await using var stream = file.OpenReadStream();
-        var result = await mediator.Send(
-            new UploadSupplierContractFileCommand(id, stream, file.FileName),
-            cancellationToken)
-            .ConfigureAwait(false);
+        var result = await mediator.Send(new UploadSupplierContractFileCommand(id, stream, file.FileName), cancellationToken);
         return result.IsSuccess ? Ok(new { contractFilePath = result.Value }) : HandleResult(result);
     }
 
     [HttpDelete]
-    [RequiresAnyPermissions(
-        Permissions.Warehouse.SupplierManagement.Delete,
-        Permissions.Accountant.SupplierContractManagement.Delete)]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> DeleteSupplierContractAsync(Guid id, CancellationToken cancellationToken)
+    [RequiresAnyPermissions(Permissions.Warehouse.SupplierManagement.Delete, Permissions.Accountant.SupplierContractManagement.Delete)]
+    public async Task<IActionResult> DeleteSupplierContract(Guid id, CancellationToken cancellationToken)
     {
         var command = new DeleteSupplierContractCommand(id);
-        var result = await mediator.Send(command, cancellationToken).ConfigureAwait(true);
+        var result = await mediator.Send(command, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
-    [RequiresAnyPermissions(
-        Permissions.Warehouse.SupplierManagement.Delete,
-        Permissions.Accountant.SupplierContractManagement.Delete)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> RestoreSupplierContractAsync(Guid id, CancellationToken cancellationToken)
+    [RequiresAnyPermissions(Permissions.Warehouse.SupplierManagement.Delete, Permissions.Accountant.SupplierContractManagement.Delete)]
+    public async Task<IActionResult> RestoreSupplierContract(Guid id, CancellationToken cancellationToken)
     {
         var command = new RestoreSupplierContractCommand(id);
-        var result = await mediator.Send(command, cancellationToken).ConfigureAwait(true);
+        var result = await mediator.Send(command, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
-    [RequiresAnyPermissions(
-        Permissions.Warehouse.SupplierManagement.View,
-        Permissions.Warehouse.SupplierManagement.View,
-        Permissions.Accountant.SupplierContractManagement.View)]
-    [ProducesResponseType(typeof(SupplierContractStatisticsResponse), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetSupplierContractStatisticsAsync(CancellationToken cancellationToken)
+    [RequiresAnyPermissions(Permissions.Warehouse.SupplierManagement.View, Permissions.Warehouse.SupplierManagement.View, Permissions.Accountant.SupplierContractManagement.View)]
+    public async Task<IActionResult> GetSupplierContractStatistics(CancellationToken cancellationToken)
     {
         var query = new GetSupplierContractStatisticsQuery();
-        var result = await mediator.Send(query, cancellationToken).ConfigureAwait(true);
+        var result = await mediator.Send(query, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
-    [RequiresAnyPermissions(
-        Permissions.Warehouse.SupplierManagement.View,
-        Permissions.Accountant.SupplierContractManagement.View)]
-    [ProducesResponseType(typeof(List<object>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetSuppliersForSelectAsync(CancellationToken cancellationToken)
+    [RequiresAnyPermissions(Permissions.Warehouse.SupplierManagement.View, Permissions.Accountant.SupplierContractManagement.View)]
+    public async Task<IActionResult> GetSuppliersForSelect(CancellationToken cancellationToken)
     {
         var query = new GetSuppliersListQuery { SieveModel = new SieveModel { PageSize = 1000, Page = 1 } };
-        var result = await mediator.Send(query, cancellationToken).ConfigureAwait(true);
+        var result = await mediator.Send(query, cancellationToken);
         if (!result.IsSuccess || result.Value?.Items == null)
             return Ok(new List<object>());
         var selectList = result.Value.Items.Select(s => new { id = s.Id, name = s.Name }).Cast<object>().ToList();

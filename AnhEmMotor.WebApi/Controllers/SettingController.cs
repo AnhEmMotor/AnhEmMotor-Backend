@@ -1,53 +1,67 @@
+using Application.ApiContracts.DepositSetting.Requests;
 using Application.Common.Attributes;
 using Application.Common.Models;
+using Application.Features.DepositSettings.Commands;
+using Application.Features.DepositSettings.Queries;
 using Application.Features.Settings.Commands.SetSettings;
 using Application.Features.Settings.Queries.GetAllSettings;
 using Application.Features.Settings.Queries.GetStoreSettings;
-using Asp.Versioning;
 using Domain.Constants.Permission;
 using Domain.Constants.RouteNames;
 using Infrastructure.Authorization.Attribute;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
-using Swashbuckle.AspNetCore.Annotations;
 using WebAPI.Controllers.Base;
 
 namespace WebAPI.Controllers.V1;
 
-[ApiVersion("1.0")]
 [Route("[controller]/[action]")]
-[ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
 public class SettingController(IMediator mediator) : ApiController
 {
     [HttpPut]
     [HasPermission(Permissions.Admin.SettingManagement.Edit)]
-    [ProducesResponseType(typeof(Dictionary<string, string?>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> SetSettingsAsync(
-        [FromBody][ValidSettingKeys] Dictionary<string, string?> request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> SetSettings([FromBody][ValidSettingKeys] Dictionary<string, string?> request, CancellationToken cancellationToken)
     {
         var command = new SetSettingsCommand() { Settings = request };
-        var result = await mediator.Send(command, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(command, cancellationToken);
         return HandleCreated(result, Settings.GetAllSettings);
     }
 
     [HttpGet(Name = Settings.GetAllSettings)]
     [HasPermission(Permissions.Admin.SettingManagement.View)]
-    [ProducesResponseType(typeof(Dictionary<string, long?>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetAllSettingsAsync(CancellationToken cancellationToken)
+    public async Task<IActionResult> GetAllSettings(CancellationToken cancellationToken)
     {
         var query = new GetAllSettingsQuery();
-        var result = await mediator.Send(query, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(query, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
-    [ProducesResponseType(typeof(Dictionary<string, string?>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetStoreSettingsAsync(CancellationToken cancellationToken)
+    public async Task<IActionResult> GetStoreSettings(CancellationToken cancellationToken)
     {
         var query = new GetStoreSettingsQuery();
-        var result = await mediator.Send(query, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(query, cancellationToken);
         return HandleResult(result);
+    }
+
+    [HttpGet("/DepositSetting/GetSettings")]
+    public async Task<IActionResult> GetDepositSettings()
+    {
+        var result = await mediator.Send(new GetDepositSettingsQuery());
+        return Ok(result);
+    }
+
+    [HttpGet("/DepositSetting/GetHistory")]
+    public async Task<IActionResult> GetDepositHistory()
+    {
+        var result = await mediator.Send(new GetDepositSettingsHistoryQuery());
+        return Ok(result);
+    }
+
+    [HttpPut("/DepositSetting/UpdateSettings")]
+    public async Task<IActionResult> UpdateDepositSettings([FromBody] UpdateDepositSettingRequest request)
+    {
+        await mediator.Send(new UpdateDepositSettingCommand(request));
+        return Ok();
     }
 }

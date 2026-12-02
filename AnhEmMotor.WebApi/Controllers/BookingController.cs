@@ -3,7 +3,6 @@ using Application.Features.Client.Bookings;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System;
 
 namespace WebAPI.Controllers.V1.Client;
 

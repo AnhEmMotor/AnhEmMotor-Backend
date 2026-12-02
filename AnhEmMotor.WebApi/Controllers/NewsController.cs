@@ -15,150 +15,116 @@ using Application.Features.News.Queries.GetNewsListForStore;
 using Application.Features.News.Queries.GetProductsForNews;
 using Application.Features.News.Queries.GetRelatedNewsPublic;
 using Application.Features.NewsCategories.Queries.GetNewsCategoryList;
-using Asp.Versioning;
 using Domain.Constants.Permission;
-using Domain.Primitives;
 using Infrastructure.Authorization.Attribute;
 using Mapster;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Sieve.Models;
-using Swashbuckle.AspNetCore.Annotations;
 using WebAPI.Controllers.Base;
 
 namespace WebAPI.Controllers.V1;
 
-[ApiVersion("1.0")]
 [Route("[controller]/[action]")]
 public class NewsController(IMediator mediator) : ApiController
 {
     [HttpPost]
     [HasPermission(Permissions.Marketing.NewsManagement.Create)]
-    public async Task<IActionResult> CreateAsync(
-        [FromBody] CreateNewsCommand command,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> Create([FromBody] CreateNewsCommand command, CancellationToken cancellationToken)
     {
-        var result = await mediator.Send(command, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(command, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
-    [ProducesResponseType(typeof(PagedResult<NewsSummaryResponse>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetListAsync(
-        [FromQuery] SieveModel sieveModel,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetList([FromQuery] SieveModel sieveModel, CancellationToken cancellationToken)
     {
-        var result = await mediator.Send(new GetNewsListQuery { SieveModel = sieveModel }, cancellationToken)
-            .ConfigureAwait(false);
+        var result = await mediator.Send(new GetNewsListQuery { SieveModel = sieveModel }, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
     [AllowAnonymous]
-    [ProducesResponseType(typeof(PagedResult<NewsSummaryResponse>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetPublicListAsync(
-        [FromQuery] SieveModel sieveModel,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetPublicList([FromQuery] SieveModel sieveModel, CancellationToken cancellationToken)
     {
-        var result = await mediator.Send(new GetNewsListForStoreQuery { SieveModel = sieveModel }, cancellationToken)
-            .ConfigureAwait(true);
+        var result = await mediator.Send(new GetNewsListForStoreQuery { SieveModel = sieveModel }, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
     [AllowAnonymous]
-    [ProducesResponseType(typeof(List<NewsSummaryResponse>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetLatestPublicAsync(CancellationToken cancellationToken)
+    public async Task<IActionResult> GetLatestPublic(CancellationToken cancellationToken)
     {
-        var result = await mediator.Send(new GetLatestNewsPublicQuery(), cancellationToken).ConfigureAwait(true);
+        var result = await mediator.Send(new GetLatestNewsPublicQuery(), cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
     [AllowAnonymous]
-    [ProducesResponseType(typeof(List<NewsSummaryResponse>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetRelatedPublicAsync(string slug, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetRelatedPublic(string slug, CancellationToken cancellationToken)
     {
-        var result = await mediator.Send(new GetRelatedNewsPublicQuery(slug), cancellationToken).ConfigureAwait(true);
+        var result = await mediator.Send(new GetRelatedNewsPublicQuery(slug), cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
-    [ProducesResponseType(typeof(PagedResult<NewsCategoryResponse>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetCategoryListAsync(
-        [FromQuery] SieveModel sieveModel,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetCategoryList([FromQuery] SieveModel sieveModel, CancellationToken cancellationToken)
     {
-        var result = await mediator.Send(new GetNewsCategoryListQuery { SieveModel = sieveModel }, cancellationToken)
-            .ConfigureAwait(true);
+        var result = await mediator.Send(new GetNewsCategoryListQuery { SieveModel = sieveModel }, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetProductsForSelectionAsync(
-        [FromQuery] SieveModel sieveModel,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetProductsForSelection([FromQuery] SieveModel sieveModel, CancellationToken cancellationToken)
     {
-        var result = await mediator.Send(new GetProductsForNewsQuery { SieveModel = sieveModel }, cancellationToken)
-            .ConfigureAwait(true);
+        var result = await mediator.Send(new GetProductsForNewsQuery { SieveModel = sieveModel }, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPut]
     [HasPermission(Permissions.Marketing.NewsManagement.Edit)]
-    public async Task<IActionResult> UpdateAsync(
-        int id,
-        [FromBody] UpdateNewsCommand request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> Update(int id, [FromBody] UpdateNewsCommand request, CancellationToken cancellationToken)
     {
         var command = request.Adapt<UpdateNewsCommand>() with { Id = id };
-        var result = await mediator.Send(command, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(command, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpDelete]
     [HasPermission(Permissions.Marketing.NewsManagement.Delete)]
-    public async Task<IActionResult> DeleteAsync(int id, CancellationToken cancellationToken)
+    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
     {
-        var result = await mediator.Send(new DeleteNewsCommand(id), cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(new DeleteNewsCommand(id), cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
-    [ProducesResponseType(typeof(NewsResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetByIdAsync(int id, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetById(int id, CancellationToken cancellationToken)
     {
-        var result = await mediator.Send(new GetNewsByIdQuery { Id = id }, cancellationToken).ConfigureAwait(true);
+        var result = await mediator.Send(new GetNewsByIdQuery { Id = id }, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
     [AllowAnonymous]
-    [ProducesResponseType(typeof(NewsForStoreResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetBySlugPublicAsync(string slug, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetBySlugPublic(string slug, CancellationToken cancellationToken)
     {
-        var result = await mediator.Send(new GetNewsBySlugQuery { Slug = slug }, cancellationToken)
-            .ConfigureAwait(false);
+        var result = await mediator.Send(new GetNewsBySlugQuery { Slug = slug }, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPatch]
     [HasPermission(Permissions.Marketing.NewsManagement.Edit)]
-    public async Task<IActionResult> UpdateStatusAsync(
-        int id,
-        [FromBody] UpdateNewsStatusCommand request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> UpdateStatus(int id, [FromBody] UpdateNewsStatusCommand request, CancellationToken cancellationToken)
     {
         var command = request.Adapt<UpdateNewsStatusCommand>() with { Id = id };
-        var result = await mediator.Send(command, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(command, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
-    public async Task<IActionResult> UploadCoverImageAsync(IFormFile file, CancellationToken cancellationToken)
+    public async Task<IActionResult> UploadCoverImage(IFormFile file, CancellationToken cancellationToken)
     {
         if (file == null || file.Length == 0)
         {
@@ -170,15 +136,15 @@ public class NewsController(IMediator mediator) : ApiController
             FileName = file.FileName,
             BaseUrl = $"{HttpContext.Request.Scheme}://{HttpContext.Request.Host}{HttpContext.Request.PathBase}"
         };
-        var result = await mediator.Send(command, cancellationToken).ConfigureAwait(true);
+        var result = await mediator.Send(command, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
-    public async Task<IActionResult> UploadContentImageAsync(IFormFile file, CancellationToken cancellationToken)
+    public async Task<IActionResult> UploadContentImage(IFormFile file, CancellationToken cancellationToken)
     {
         var command = new UploadNewsContentImageCommand { File = file };
-        var result = await mediator.Send(command, cancellationToken).ConfigureAwait(true);
+        var result = await mediator.Send(command, cancellationToken);
         return Ok(result);
     }
 }

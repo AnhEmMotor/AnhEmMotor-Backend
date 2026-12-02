@@ -17,7 +17,6 @@ using Application.Features.Statistical.Queries.GetProductStockAndPrice;
 using Application.Features.Statistical.Queries.GetRevenueByCategory;
 using Application.Interfaces.Repositories.Statistical;
 
-using Asp.Versioning;
 using Domain.Constants.Order;
 using Domain.Constants.Permission;
 using Infrastructure.Authorization.Attribute;
@@ -25,201 +24,122 @@ using Infrastructure.DBContexts;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Swashbuckle.AspNetCore.Annotations;
 using WebAPI.Controllers.Base;
 
 namespace WebAPI.Controllers.V1;
 
-[ApiVersion("1.0")]
 [Route("[controller]/[action]")]
-[ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
-public class StatisticsController(
-    IMediator mediator,
-    IStatisticalReadRepository repository,
-    ApplicationDBContext dbContext) : ApiController
+public class StatisticsController(IMediator mediator, IStatisticalReadRepository repository, ApplicationDBContext dbContext) : ApiController
 {
     [HttpGet]
-    [RequiresAnyPermissions(
-        Permissions.Admin.DashboardManagement.View,
-        Permissions.Accountant.DashboardManagement.View,
-        Permissions.Factory.DashboardManagement.View)]
-    [ProducesResponseType(typeof(IEnumerable<DailyRevenueResponse>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetDailyRevenueAsync(
-        [FromQuery] int days = 7,
-        CancellationToken cancellationToken = default)
+    [RequiresAnyPermissions(Permissions.Admin.DashboardManagement.View, Permissions.Accountant.DashboardManagement.View, Permissions.Factory.DashboardManagement.View)]
+    public async Task<IActionResult> GetDailyRevenue([FromQuery] int days = 7, CancellationToken cancellationToken = default)
     {
         var query = new GetDailyRevenueQuery() { Days = days };
-        var result = await mediator.Send(query, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(query, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
-    [RequiresAnyPermissions(
-        Permissions.Admin.DashboardManagement.View,
-        Permissions.Accountant.DashboardManagement.View,
-        Permissions.Factory.DashboardManagement.View)]
-    [ProducesResponseType(typeof(IEnumerable<DailyRevenueDetailResponse>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetDailyRevenueDetailAsync(
-        [FromQuery] string reportDay,
-        [FromQuery] int days = 7,
-        CancellationToken cancellationToken = default)
+    [RequiresAnyPermissions(Permissions.Admin.DashboardManagement.View, Permissions.Accountant.DashboardManagement.View, Permissions.Factory.DashboardManagement.View)]
+    public async Task<IActionResult> GetDailyRevenueDetail([FromQuery] string reportDay, [FromQuery] int days = 7, CancellationToken cancellationToken = default)
     {
         var query = new GetDailyRevenueDetailQuery { ReportDay = reportDay, Days = days };
-        var result = await mediator.Send(query, cancellationToken).ConfigureAwait(true);
+        var result = await mediator.Send(query, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
-    [RequiresAnyPermissions(
-        Permissions.Admin.DashboardManagement.View,
-        Permissions.Accountant.DashboardManagement.View,
-        Permissions.Factory.DashboardManagement.View)]
-    [ProducesResponseType(typeof(DashboardStatsResponse), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetDashboardStatsAsync(CancellationToken cancellationToken)
+    [RequiresAnyPermissions(Permissions.Admin.DashboardManagement.View, Permissions.Accountant.DashboardManagement.View, Permissions.Factory.DashboardManagement.View)]
+    public async Task<IActionResult> GetDashboardStats(CancellationToken cancellationToken)
     {
         var query = new GetDashboardStatsQuery();
-        var result = await mediator.Send(query, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(query, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
-    [RequiresAnyPermissions(
-        Permissions.Admin.DashboardManagement.View,
-        Permissions.Accountant.DashboardManagement.View,
-        Permissions.Factory.DashboardManagement.View)]
-    [ProducesResponseType(typeof(IEnumerable<MonthlyRevenueProfitResponse>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetMonthlyRevenueProfitAsync(
-        [FromQuery] int months = 12,
-        CancellationToken cancellationToken = default)
+    [RequiresAnyPermissions(Permissions.Admin.DashboardManagement.View, Permissions.Accountant.DashboardManagement.View, Permissions.Factory.DashboardManagement.View)]
+    public async Task<IActionResult> GetMonthlyRevenueProfit([FromQuery] int months = 12, CancellationToken cancellationToken = default)
     {
         var query = new GetMonthlyRevenueProfitQuery() { Months = months };
-        var result = await mediator.Send(query, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(query, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
-    [RequiresAnyPermissions(
-        Permissions.Admin.DashboardManagement.View,
-        Permissions.Accountant.DashboardManagement.View,
-        Permissions.Factory.DashboardManagement.View)]
-    [ProducesResponseType(typeof(IEnumerable<OrderStatusCountResponse>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetOrderStatusCountsAsync(CancellationToken cancellationToken)
+    [RequiresAnyPermissions(Permissions.Admin.DashboardManagement.View, Permissions.Accountant.DashboardManagement.View, Permissions.Factory.DashboardManagement.View)]
+    public async Task<IActionResult> GetOrderStatusCounts(CancellationToken cancellationToken)
     {
         var query = new GetOrderStatusCountsQuery();
-        var result = await mediator.Send(query, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(query, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
-    [RequiresAnyPermissions(
-        Permissions.Admin.DashboardManagement.View,
-        Permissions.Accountant.DashboardManagement.View,
-        Permissions.Factory.DashboardManagement.View)]
-    [ProducesResponseType(typeof(IEnumerable<ProductReportResponse>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetProductReportLastMonthAsync(CancellationToken cancellationToken)
+    [RequiresAnyPermissions(Permissions.Admin.DashboardManagement.View, Permissions.Accountant.DashboardManagement.View, Permissions.Factory.DashboardManagement.View)]
+    public async Task<IActionResult> GetProductReportLastMonth(CancellationToken cancellationToken)
     {
         var query = new GetProductReportLastMonthQuery();
-        var result = await mediator.Send(query, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(query, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
-    [RequiresAnyPermissions(
-        Permissions.Admin.DashboardManagement.View,
-        Permissions.Accountant.DashboardManagement.View,
-        Permissions.Factory.DashboardManagement.View)]
-    [ProducesResponseType(typeof(AdminProductReportResponse), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetAdminProductReportAsync(CancellationToken cancellationToken)
+    [RequiresAnyPermissions(Permissions.Admin.DashboardManagement.View, Permissions.Accountant.DashboardManagement.View, Permissions.Factory.DashboardManagement.View)]
+    public async Task<IActionResult> GetAdminProductReport(CancellationToken cancellationToken)
     {
         var query = new GetAdminProductReportQuery();
-        var result = await mediator.Send(query, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(query, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
-    [RequiresAnyPermissions(
-        Permissions.Admin.DashboardManagement.View,
-        Permissions.Accountant.DashboardManagement.View,
-        Permissions.Factory.DashboardManagement.View)]
-    [ProducesResponseType(typeof(AdminWarehouseReportResponse), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetAdminWarehouseReportAsync(
-        [FromQuery] DateTime? startDate,
-        [FromQuery] DateTime? endDate,
-        CancellationToken cancellationToken)
+    [RequiresAnyPermissions(Permissions.Admin.DashboardManagement.View, Permissions.Accountant.DashboardManagement.View, Permissions.Factory.DashboardManagement.View)]
+    public async Task<IActionResult> GetAdminWarehouseReport([FromQuery] DateTime? startDate, [FromQuery] DateTime? endDate, CancellationToken cancellationToken)
     {
         var query = new GetAdminWarehouseReportQuery { StartDate = startDate, EndDate = endDate };
-        var result = await mediator.Send(query, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(query, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
-    [RequiresAnyPermissions(
-        Permissions.Admin.DashboardManagement.View,
-        Permissions.Accountant.DashboardManagement.View,
-        Permissions.Factory.DashboardManagement.View)]
-    [ProducesResponseType(typeof(AdminRevenueAnalysisResponse), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetAdminRevenueAnalysisAsync(
-        [FromQuery] DateTime? startDate,
-        [FromQuery] DateTime? endDate,
-        CancellationToken cancellationToken)
+    [RequiresAnyPermissions(Permissions.Admin.DashboardManagement.View, Permissions.Accountant.DashboardManagement.View, Permissions.Factory.DashboardManagement.View)]
+    public async Task<IActionResult> GetAdminRevenueAnalysis([FromQuery] DateTime? startDate, [FromQuery] DateTime? endDate, CancellationToken cancellationToken)
     {
         var query = new GetAdminRevenueAnalysisQuery { StartDate = startDate, EndDate = endDate };
-        var result = await mediator.Send(query, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(query, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
-    [RequiresAnyPermissions(
-        Permissions.Admin.DashboardManagement.View,
-        Permissions.Accountant.DashboardManagement.View,
-        Permissions.Factory.DashboardManagement.View)]
-    [ProducesResponseType(typeof(ProductStockPriceResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetProductStockAndPriceAsync(int variantId, CancellationToken cancellationToken)
+    [RequiresAnyPermissions(Permissions.Admin.DashboardManagement.View, Permissions.Accountant.DashboardManagement.View, Permissions.Factory.DashboardManagement.View)]
+    public async Task<IActionResult> GetProductStockAndPrice(int variantId, CancellationToken cancellationToken)
     {
         var query = new GetProductStockAndPriceQuery() { VariantId = variantId };
-        var result = await mediator.Send(query, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(query, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
-    [RequiresAnyPermissions(
-        Permissions.Admin.DashboardManagement.View,
-        Permissions.Accountant.DashboardManagement.View,
-        Permissions.Factory.DashboardManagement.View)]
-    [ProducesResponseType(typeof(CustomerAnalyticsResponse), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetCustomerAnalyticsAsync(CancellationToken cancellationToken)
+    [RequiresAnyPermissions(Permissions.Admin.DashboardManagement.View, Permissions.Accountant.DashboardManagement.View, Permissions.Factory.DashboardManagement.View)]
+    public async Task<IActionResult> GetCustomerAnalytics(CancellationToken cancellationToken)
     {
-        var result = await repository.GetCustomerAnalyticsAsync(cancellationToken).ConfigureAwait(false);
+        var result = await repository.GetCustomerAnalyticsAsync(cancellationToken);
         return Ok(result);
     }
 
     [HttpGet]
-    [RequiresAnyPermissions(
-        Permissions.Admin.DashboardManagement.View,
-        Permissions.Accountant.DashboardManagement.View,
-        Permissions.Factory.DashboardManagement.View)]
-    [ProducesResponseType(typeof(CustomerServiceAnalyticsResponse), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetCustomerServiceAnalyticsAsync(CancellationToken cancellationToken)
+    [RequiresAnyPermissions(Permissions.Admin.DashboardManagement.View, Permissions.Accountant.DashboardManagement.View, Permissions.Factory.DashboardManagement.View)]
+    public async Task<IActionResult> GetCustomerServiceAnalytics(CancellationToken cancellationToken)
     {
-        var result = await repository.GetCustomerServiceAnalyticsAsync(cancellationToken).ConfigureAwait(false);
+        var result = await repository.GetCustomerServiceAnalyticsAsync(cancellationToken);
         return Ok(result);
     }
 
     [HttpGet]
-    [RequiresAnyPermissions(
-        Permissions.Admin.DashboardManagement.View,
-        Permissions.Accountant.DashboardManagement.View,
-        Permissions.Factory.DashboardManagement.View,
-        Permissions.Order.OrderManagement.View)]
-    [ProducesResponseType(typeof(OrderStatisticsResponse), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetOrderStatisticsAsync(
-        [FromQuery] DateTimeOffset? startDate,
-        [FromQuery] DateTimeOffset? endDate,
-        [FromQuery] string? channel,
-        [FromQuery] string? paymentMethod,
-        [FromQuery] string? statusId,
-        CancellationToken cancellationToken)
+    [RequiresAnyPermissions(Permissions.Admin.DashboardManagement.View, Permissions.Accountant.DashboardManagement.View, Permissions.Factory.DashboardManagement.View, Permissions.Order.OrderManagement.View)]
+    public async Task<IActionResult> GetOrderStatistics([FromQuery] DateTimeOffset? startDate, [FromQuery] DateTimeOffset? endDate, [FromQuery] string? channel, [FromQuery] string? paymentMethod, [FromQuery] string? statusId, CancellationToken cancellationToken)
     {
         var query = new GetOrderStatisticsQuery
         {
@@ -229,70 +149,48 @@ public class StatisticsController(
             PaymentMethod = paymentMethod,
             StatusId = statusId
         };
-        var result = await mediator.Send(query, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(query, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
-    [RequiresAnyPermissions(
-        Permissions.Admin.DashboardManagement.View,
-        Permissions.Accountant.DashboardManagement.View,
-        Permissions.Factory.DashboardManagement.View)]
-    [ProducesResponseType(typeof(AdminDashboardOverviewResponse), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetAdminDashboardOverviewAsync(
-        [FromQuery] DateTime? startDate,
-        [FromQuery] DateTime? endDate,
-        CancellationToken cancellationToken)
+    [RequiresAnyPermissions(Permissions.Admin.DashboardManagement.View, Permissions.Accountant.DashboardManagement.View, Permissions.Factory.DashboardManagement.View)]
+    public async Task<IActionResult> GetAdminDashboardOverview([FromQuery] DateTime? startDate, [FromQuery] DateTime? endDate, CancellationToken cancellationToken)
     {
         var query = new GetAdminDashboardOverviewQuery { StartDate = startDate, EndDate = endDate };
-        var result = await mediator.Send(query, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(query, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
-    [RequiresAnyPermissions(
-        Permissions.Admin.DashboardManagement.View,
-        Permissions.Accountant.DashboardManagement.View,
-        Permissions.Factory.DashboardManagement.View)]
-    [ProducesResponseType(typeof(WorkshopDashboardResponse), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetWorkshopDashboardOverviewAsync(
-        [FromQuery] string? from,
-        [FromQuery] string? to,
-        CancellationToken cancellationToken)
+    [RequiresAnyPermissions(Permissions.Admin.DashboardManagement.View, Permissions.Accountant.DashboardManagement.View, Permissions.Factory.DashboardManagement.View)]
+    public async Task<IActionResult> GetWorkshopDashboardOverview([FromQuery] string? from, [FromQuery] string? to, CancellationToken cancellationToken)
     {
         var response = await repository.GetWorkshopDashboardOverviewAsync(
             from ?? string.Empty,
             to ?? string.Empty,
-            cancellationToken)
-            .ConfigureAwait(false);
+            cancellationToken);
         return Ok(response);
     }
 
     [HttpGet]
     [RequiresAnyPermissions(Permissions.Admin.DashboardManagement.View, Permissions.Accountant.DashboardManagement.View)]
-    [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetWorkshopOverviewAsync(
-        [FromQuery] DateTimeOffset? start,
-        [FromQuery] DateTimeOffset? end,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetWorkshopOverview([FromQuery] DateTimeOffset? start, [FromQuery] DateTimeOffset? end, CancellationToken cancellationToken)
     {
         var now = DateTimeOffset.UtcNow;
         var periodStart = (start ?? new DateTimeOffset(now.Year, now.Month, 1, 0, 0, 0, TimeSpan.Zero)).ToUniversalTime();
         var periodEnd = (end ?? now).ToUniversalTime();
         var inProgressCount = await dbContext.MaintenanceHistory
             .IgnoreQueryFilters()
-            .CountAsync(m => m.TotalCost == 0, cancellationToken)
-            .ConfigureAwait(false);
+            .CountAsync(m => m.TotalCost == 0, cancellationToken);
         var workshopRevenue = await dbContext.WorkshopPayments
             .IgnoreQueryFilters()
             .Where(p => p.CreatedAt >= periodStart && p.CreatedAt <= periodEnd)
-            .SumAsync(p => p.TotalAmount, cancellationToken)
-            .ConfigureAwait(false);
+            .SumAsync(p => p.TotalAmount, cancellationToken);
         var overdueCutoff = now.AddHours(-48);
         var overdueCount = await dbContext.MaintenanceHistory
             .IgnoreQueryFilters()
-            .CountAsync(m => m.TotalCost == 0 && m.CreatedAt <= overdueCutoff, cancellationToken)
-            .ConfigureAwait(false);
+            .CountAsync(m => m.TotalCost == 0 && m.CreatedAt <= overdueCutoff, cancellationToken);
         var activeOrders = await dbContext.MaintenanceHistory
             .IgnoreQueryFilters()
             .Where(m => (m.CreatedAt >= periodStart && m.CreatedAt <= periodEnd) || m.TotalCost == 0)
@@ -312,8 +210,7 @@ public class StatisticsController(
                     m.CreatedAt,
                     m.TechnicianId
                 })
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
+            .ToListAsync(cancellationToken);
         var vehicleIds = activeOrders.Select(o => o.VehicleId).Distinct().ToList();
         var vehicleDict = new Dictionary<int, string>();
         var customerDict = new Dictionary<int, string>();
@@ -332,8 +229,7 @@ public class StatisticsController(
                         VehicleInfo = !string.IsNullOrEmpty(v.LicensePlate) ? v.LicensePlate : v.VinNumber,
                         CustomerName = v.User != null ? v.User.FullName : (v.Lead != null ? v.Lead.FullName : "-")
                     })
-                .ToListAsync(cancellationToken)
-                .ConfigureAwait(false);
+                .ToListAsync(cancellationToken);
             vehicleDict = vehicleList.ToDictionary(x => x.Id, x => x.VehicleInfo);
             customerDict = vehicleList.ToDictionary(x => x.Id, x => x.CustomerName);
             empDict = await dbContext.EmployeeProfiles
@@ -342,8 +238,7 @@ public class StatisticsController(
                 .ToDictionaryAsync(
                     e => e.Id,
                     e => e.User != null ? e.User.FullName : "Chưa phân công",
-                    cancellationToken)
-                .ConfigureAwait(false);
+                    cancellationToken);
         }
         var repairOrders = activeOrders.Select(
             o =>
@@ -404,15 +299,13 @@ public class StatisticsController(
             var monthWorkshopRev = await dbContext.WorkshopPayments
                 .IgnoreQueryFilters()
                 .Where(p => p.CreatedAt >= startOfMonth && p.CreatedAt <= endOfMonth)
-                .SumAsync(p => p.TotalAmount, cancellationToken)
-                .ConfigureAwait(false);
+                .SumAsync(p => p.TotalAmount, cancellationToken);
             var monthRetailRev = await dbContext.OutputOrders
                 .IgnoreQueryFilters()
                 .Where(
                     o => o.CreatedAt >= startOfMonth && o.CreatedAt <= endOfMonth && o.StatusId == OrderStatus.Completed)
                 .SelectMany(o => o.OutputInfos)
-                .SumAsync(oi => (oi.Price ?? 0) * (oi.Count ?? 0), cancellationToken)
-                .ConfigureAwait(false);
+                .SumAsync(oi => (oi.Price ?? 0) * (oi.Count ?? 0), cancellationToken);
             chartData.Add(
                 new
                 {
@@ -431,15 +324,8 @@ public class StatisticsController(
     }
 
     [HttpGet]
-    [RequiresAnyPermissions(
-        Permissions.Admin.DashboardManagement.View,
-        Permissions.Accountant.DashboardManagement.View,
-        Permissions.Factory.DashboardManagement.View)]
-    [ProducesResponseType(typeof(InvoiceOverviewResponse), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetInvoiceOverviewAsync(
-        [FromQuery] string startDate,
-        [FromQuery] string endDate,
-        CancellationToken cancellationToken = default)
+    [RequiresAnyPermissions(Permissions.Admin.DashboardManagement.View, Permissions.Accountant.DashboardManagement.View, Permissions.Factory.DashboardManagement.View)]
+    public async Task<IActionResult> GetInvoiceOverview([FromQuery] string startDate, [FromQuery] string endDate, CancellationToken cancellationToken = default)
     {
         DateTimeOffset start;
         if (!DateTimeOffset.TryParse(startDate, out start))
@@ -461,11 +347,11 @@ public class StatisticsController(
             .ThenInclude(pv => pv!.Product)
             .ThenInclude(p => p!.ProductCategory)
             .Where(o => o.CreatedAt >= start && o.CreatedAt <= end);
-        var orders = await ordersQuery.ToListAsync(cancellationToken).ConfigureAwait(false);
+        var orders = await ordersQuery.ToListAsync(cancellationToken);
         var orderIds = orders.Select(o => o.Id).ToList();
         var shipments = await dbContext.Set<Domain.Entities.Logistics.Shipment>()
             .Where(s => s.OutputId.HasValue && orderIds.Contains(s.OutputId.Value))
-            .ToListAsync(cancellationToken).ConfigureAwait(false);
+            .ToListAsync(cancellationToken);
         var shipmentDict = shipments.GroupBy(s => s.OutputId!.Value).ToDictionary(g => g.Key, g => g.FirstOrDefault());
 
         decimal totalInvoiced = 0;
@@ -580,11 +466,7 @@ public class StatisticsController(
 
     [HttpGet]
     [RequiresAnyPermissions(Permissions.Admin.DashboardManagement.View, Permissions.Accountant.ContractManagement.View)]
-    [ProducesResponseType(typeof(ContractOverviewResponse), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetContractOverviewAsync(
-        [FromQuery] string startDate,
-        [FromQuery] string endDate,
-        CancellationToken cancellationToken = default)
+    public async Task<IActionResult> GetContractOverview([FromQuery] string startDate, [FromQuery] string endDate, CancellationToken cancellationToken = default)
     {
         if (!DateTimeOffset.TryParse(startDate, out var parsedStart) ||
             !DateTimeOffset.TryParse(endDate, out var parsedEnd))
@@ -601,15 +483,13 @@ public class StatisticsController(
             .IgnoreQueryFilters()
             .Where(c => c.CreatedAt >= start && c.CreatedAt <= end)
             .AsNoTracking()
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
+            .ToListAsync(cancellationToken);
         var supplierContracts = await dbContext.SupplierContracts
             .IgnoreQueryFilters()
             .Include(c => c.Supplier)
             .Where(c => c.EffectiveDate >= start && c.EffectiveDate <= end)
             .AsNoTracking()
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
+            .ToListAsync(cancellationToken);
         int totalSalesCount = salesContracts.Count;
         decimal totalSalesValue = salesContracts.Sum(c => c.ActualSalePrice);
         int totalSupplierCount = supplierContracts.Count;
@@ -693,31 +573,19 @@ public class StatisticsController(
 
     [HttpGet]
     [RequiresAnyPermissions(Permissions.Admin.DashboardManagement.View, Permissions.Accountant.DashboardManagement.View)]
-    [ProducesResponseType(typeof(IEnumerable<RevenueByCategoryResponse>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetRevenueByCategoryAsync(
-        [FromQuery] DateTimeOffset start,
-        [FromQuery] DateTimeOffset end,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetRevenueByCategory([FromQuery] DateTimeOffset start, [FromQuery] DateTimeOffset end, CancellationToken cancellationToken)
     {
         var query = new GetRevenueByCategoryQuery(start, end);
-        var result = await mediator.Send(query, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(query, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
-    [RequiresAnyPermissions(
-        Permissions.Admin.DashboardManagement.View,
-        Permissions.Accountant.DashboardManagement.View,
-        Permissions.Factory.DashboardManagement.View)]
-    [ProducesResponseType(typeof(IEnumerable<DailyCategoryRevenueResponse>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetDailyCategoryRevenueAsync(
-        [FromQuery] int days = 7,
-        [FromQuery] DateTimeOffset? start = null,
-        [FromQuery] DateTimeOffset? end = null,
-        CancellationToken cancellationToken = default)
+    [RequiresAnyPermissions(Permissions.Admin.DashboardManagement.View, Permissions.Accountant.DashboardManagement.View, Permissions.Factory.DashboardManagement.View)]
+    public async Task<IActionResult> GetDailyCategoryRevenue([FromQuery] int days = 7, [FromQuery] DateTimeOffset? start = null, [FromQuery] DateTimeOffset? end = null, CancellationToken cancellationToken = default)
     {
         var query = new GetDailyCategoryRevenueQuery(days, start, end);
-        var result = await mediator.Send(query, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(query, cancellationToken);
         return HandleResult(result);
     }
 }

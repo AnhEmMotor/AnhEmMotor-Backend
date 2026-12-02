@@ -8,17 +8,12 @@ using Domain.Constants.Order;
 using Domain.Enums;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
-using System;
 
 namespace WebAPI.Controllers;
 
 [Route("[controller]/[action]")]
 [ApiController]
-public class ShippingWebhookController(
-    ISender sender,
-    IShipmentReadRepository shipmentReadRepository,
-    IShipmentUpdateRepository shipmentUpdateRepository,
-    IUnitOfWork unitOfWork) : ControllerBase
+public class ShippingWebhookController(ISender sender, IShipmentReadRepository shipmentReadRepository, IShipmentUpdateRepository shipmentUpdateRepository, IUnitOfWork unitOfWork) : ControllerBase
 {
     [HttpPost]
     public async Task<IActionResult> HandleGhnWebhook([FromBody] GhnWebhookRequest request)

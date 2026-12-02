@@ -4,7 +4,6 @@ using Application.Features.Client.Vehicles.Commands.RegisterCustomerVehicle;
 using Application.Features.Client.Vehicles.Queries;
 using Application.Features.Client.Vehicles.Queries.GetCustomerVehicleDetail;
 using Application.Features.Client.Vehicles.Queries.GetCustomerVehicleHistory;
-using Domain.Primitives;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -20,10 +19,7 @@ namespace WebAPI.Controllers.V1.Client;
 public class ClientVehicleController(IMediator mediator) : ControllerBase
 {
     [HttpGet]
-    [ProducesResponseType(typeof(PagedResult<VehicleResponse>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetMyVehicles(
-        [FromQuery] SieveModel sieveModel,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetMyVehicles([FromQuery] SieveModel sieveModel, CancellationToken cancellationToken)
     {
         var userIdStr = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ??
             User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value ??
@@ -41,8 +37,7 @@ public class ClientVehicleController(IMediator mediator) : ControllerBase
     }
 
     [HttpGet]
-    [ProducesResponseType(typeof(VehicleDetailResponse), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetVehicleDetail([FromRoute] int id, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetVehicleDetail([FromQuery] int id, CancellationToken cancellationToken)
     {
         var userIdStr = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ??
             User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value ??
@@ -60,8 +55,7 @@ public class ClientVehicleController(IMediator mediator) : ControllerBase
     }
 
     [HttpGet]
-    [ProducesResponseType(typeof(CustomerVehicleHistoryResponse), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetVehicleHistory([FromRoute] int id, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetVehicleHistory([FromQuery] int id, CancellationToken cancellationToken)
     {
         var userIdStr = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ??
             User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value ??
@@ -79,10 +73,7 @@ public class ClientVehicleController(IMediator mediator) : ControllerBase
     }
 
     [HttpPost]
-    [ProducesResponseType(typeof(VehicleResponse), StatusCodes.Status200OK)]
-    public async Task<IActionResult> RegisterVehicle(
-        [FromBody] RegisterCustomerVehicleRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> RegisterVehicle([FromBody] RegisterCustomerVehicleRequest request, CancellationToken cancellationToken)
     {
         var userIdStr = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ??
             User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value ??

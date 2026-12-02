@@ -1,6 +1,8 @@
 using Application.ApiContracts.User.Responses;
 using Application.ApiContracts.UserManager.Responses;
 using Application.Common.Models;
+using Application.Features.Loyalty.Queries.GetLoyaltyMembers;
+using Application.Features.Notifications.Queries.GetNotificationStream;
 using Application.Features.Users.Commands.ChangePassword;
 using Application.Features.Users.Commands.DeleteCurrentUserAccount;
 using Application.Features.Users.Commands.RestoreUserAccount;
@@ -8,112 +10,99 @@ using Application.Features.Users.Commands.UpdateCurrentUser;
 using Application.Features.Users.Commands.UploadAvatarCurrentUser;
 using Application.Features.Users.Queries.GetCurrentUser;
 using Application.Features.Users.Queries.GetGenderOptions;
-using Asp.Versioning;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Swashbuckle.AspNetCore.Annotations;
+using Sieve.Models;
 using WebAPI.Controllers.Base;
 
 namespace WebAPI.Controllers.V1;
 
-[ApiVersion("1.0")]
 [Route("[controller]/[action]")]
-[ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
 public class UserController(IMediator mediator) : ApiController
 {
     [HttpGet]
     [Authorize]
-    [ProducesResponseType(typeof(UserResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> GetCurrentUserAsync(CancellationToken cancellationToken)
+    public async Task<IActionResult> GetCurrentUser(CancellationToken cancellationToken)
     {
         bool isSse = Request.Headers.Accept.ToString().Contains("text/event-stream");
         if (isSse)
         {
-            var stream = await mediator.Send(new GetCurrentUserStreamQuery(), cancellationToken).ConfigureAwait(false);
+            var stream = await mediator.Send(new GetCurrentUserStreamQuery(), cancellationToken);
             return HandleSseResult(stream);
         } else
         {
-            var result = await mediator.Send(new GetCurrentUserQuery(), cancellationToken).ConfigureAwait(false);
+            var result = await mediator.Send(new GetCurrentUserQuery(), cancellationToken);
             return HandleResult(result);
         }
     }
 
     [HttpPut]
     [Authorize]
-    [ProducesResponseType(typeof(UserDTOForManagerResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> UpdateCurrentUserAsync(
-        [FromBody] UpdateCurrentUserCommand model,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> UpdateCurrentUser([FromBody] UpdateCurrentUserCommand model, CancellationToken cancellationToken)
     {
-        var result = await mediator.Send(model, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(model, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [Authorize]
-    [ProducesResponseType(typeof(ChangePasswordByUserResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> ChangePasswordCurrentUserAsync(
-        [FromBody] ChangePasswordCommand model,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> ChangePasswordCurrentUser([FromBody] ChangePasswordCommand model, CancellationToken cancellationToken)
     {
-        var result = await mediator.Send(model, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(model, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [Authorize]
-    [ProducesResponseType(typeof(DeleteAccountByUserReponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> DeleteCurrentUserAccountAsync(CancellationToken cancellationToken)
+    public async Task<IActionResult> DeleteCurrentUserAccount(CancellationToken cancellationToken)
     {
-        var result = await mediator.Send(new DeleteCurrentUserAccountCommand(), cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(new DeleteCurrentUserAccountCommand(), cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [AllowAnonymous]
-    [ProducesResponseType(typeof(RestoreUserResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> RestoreUserAccountAsync(Guid userId, CancellationToken cancellationToken)
+    public async Task<IActionResult> RestoreUserAccount(Guid userId, CancellationToken cancellationToken)
     {
-        var result = await mediator.Send(new RestoreUserAccountCommand() { UserId = userId }, cancellationToken)
-            .ConfigureAwait(false);
+        var result = await mediator.Send(new RestoreUserAccountCommand() { UserId = userId }, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPost]
     [Authorize]
-    [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> UploadAvatarAsync(IFormFile file, CancellationToken cancellationToken)
+    public async Task<IActionResult> UploadAvatar(IFormFile file, CancellationToken cancellationToken)
     {
         var command = new UploadAvatarCurrentUserCommand
         {
             FileContent = file.OpenReadStream(),
             FileName = file.FileName
         };
-        var result = await mediator.Send(command, cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(command, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpGet]
     [Authorize]
-    [ProducesResponseType(typeof(IEnumerable<GenderOptionResponse>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetGenderOptionsAsync(CancellationToken cancellationToken)
+    public async Task<IActionResult> GetGenderOptions(CancellationToken cancellationToken)
     {
-        var result = await mediator.Send(new GetGenderOptionsQuery(), cancellationToken).ConfigureAwait(false);
+        var result = await mediator.Send(new GetGenderOptionsQuery(), cancellationToken);
         return HandleResult(result);
+    }
+
+    [HttpGet("/Loyalty/GetMembers")]
+    [Authorize]
+    public async Task<IActionResult> GetLoyaltyMembers([FromQuery] SieveModel sieveModel, CancellationToken cancellationToken)
+    {
+        var result = await mediator.Send(new GetLoyaltyMembersQuery { SieveModel = sieveModel }, cancellationToken);
+        return HandleResult(result);
+    }
+
+    [HttpGet("/Notification/GetNotificationStream")]
+    [Authorize]
+    public async Task<IActionResult> GetNotificationStream(CancellationToken cancellationToken)
+    {
+        var stream = await mediator.Send(new GetNotificationStreamQuery(), cancellationToken);
+        return HandleSseResult(stream);
     }
 }
