@@ -17,6 +17,7 @@ using Application.Features.Contacts.Queries.GetContacts;
 using Application.Features.Contacts.Queries.GetPaginatedContacts;
 using Application.Features.Contacts.Queries.GetSupportRequestTracking;
 using Domain.Constants.Permission;
+using Domain.Enums;
 using Infrastructure.Authorization.Attribute;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -102,18 +103,32 @@ public class ContactsController(ISender sender) : ApiController
 
     [HttpGet]
     [Authorize]
-    public async Task<IActionResult> GetPaginated([FromQuery] string? contactType, [FromQuery] string? status, [FromQuery] Guid? assignedUserId, [FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> GetPaginated([FromQuery] string? contactType, [FromQuery] short? status, [FromQuery] Guid? assignedUserId, [FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken cancellationToken = default)
     {
-        var query = new GetPaginatedContactsQuery(contactType, status, assignedUserId, page, pageSize);
+        string? statusText = null;
+        if (status.HasValue)
+        {
+            statusText = EN_Contact_StatusExtensions.ToDbStatus(status.Value);
+            if (statusText is null)
+            {
+                return HandleResult(Application.Common.Models.Result.Failure(Application.Common.Models.Error.BadRequest($"Trạng thái '{status.Value}' không hợp lệ.", "status")));
+            }
+        }
+        var query = new GetPaginatedContactsQuery(contactType, statusText, assignedUserId, page, pageSize);
         var result = await sender.Send(query, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPatch]
     [Authorize]
-    public async Task<IActionResult> UpdateStatus(int id, [FromQuery] string contactType, UpdateContactStatusRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> UpdateStatus([FromQuery] int id, [FromQuery] string contactType, [FromQuery] short status, CancellationToken cancellationToken)
     {
-        var command = new UpdateContactStatusCommand(contactType, id, request);
+        var statusText = EN_Contact_StatusExtensions.ToDbStatus(status);
+        if (statusText is null)
+        {
+            return HandleResult(Application.Common.Models.Result.Failure(Application.Common.Models.Error.BadRequest($"Trạng thái '{status}' không hợp lệ.", "status")));
+        }
+        var command = new UpdateContactStatusCommand(contactType, id, new UpdateContactStatusRequest { Status = statusText });
         var result = await sender.Send(command, cancellationToken);
         return HandleResult(result);
     }

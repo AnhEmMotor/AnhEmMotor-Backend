@@ -33,7 +33,7 @@ namespace Infrastructure.Persistence
                 connectionString = "Host=localhost;Database=anhemmotor;Username=postgres;Password=postgres;";
             }
             var builder = new DbContextOptionsBuilder<PostgreSqlDbContext>();
-            builder.UseNpgsql(connectionString, b => b.MigrationsAssembly("Infrastructure"));
+            builder.UseNpgsql(connectionString, b => b.MigrationsAssembly(typeof(PostgreSqlDbContextFactory).Assembly.GetName().Name));
             return new PostgreSqlDbContext(builder.Options);
         }
     }

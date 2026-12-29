@@ -8,5 +8,5 @@ public sealed record UpdateSupplierStatusCommand : IRequest<Result<SupplierRespo
 {
     public int Id { get; init; }
 
-    public string? StatusId { get; init; }
+    public short Status { get; init; }
 }

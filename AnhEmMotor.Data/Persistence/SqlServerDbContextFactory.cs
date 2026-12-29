@@ -30,7 +30,7 @@ namespace Infrastructure.Persistence
                 throw new InvalidOperationException("Could not find ConnectionString 'StringConnection'.");
             }
             var builder = new DbContextOptionsBuilder<SqlServerDBContext>();
-            builder.UseSqlServer(connectionString, b => b.MigrationsAssembly("Infrastructure"));
+            builder.UseSqlServer(connectionString, b => b.MigrationsAssembly(typeof(SqlServerDbContextFactory).Assembly.GetName().Name));
             return new SqlServerDBContext(builder.Options);
         }
     }

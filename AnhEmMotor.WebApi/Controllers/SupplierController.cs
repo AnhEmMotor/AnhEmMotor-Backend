@@ -44,9 +44,9 @@ public class SupplierController(IMediator mediator) : ApiController
 
     [HttpGet]
     [RequiresAnyPermissions(Permissions.Warehouse.SupplierManagement.View)]
-    public async Task<IActionResult> GetSuppliers([FromQuery] SieveModel sieveModel, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetSuppliers([FromQuery] SieveModel sieveModel, [FromQuery] short? status, CancellationToken cancellationToken)
     {
-        var query = new GetSuppliersListQuery() { SieveModel = sieveModel };
+        var query = new GetSuppliersListQuery() { SieveModel = sieveModel, Status = status };
         var result = await mediator.Send(query, cancellationToken);
         return HandleResult(result);
     }
@@ -107,9 +107,9 @@ public class SupplierController(IMediator mediator) : ApiController
 
     [HttpPatch]
     [HasPermission(Permissions.Warehouse.SupplierManagement.Edit)]
-    public async Task<IActionResult> UpdateSupplierStatus(int id, [FromBody] UpdateSupplierStatusCommand request, CancellationToken cancellationToken)
+    public async Task<IActionResult> UpdateSupplierStatus([FromQuery] int id, [FromQuery] short status, CancellationToken cancellationToken)
     {
-        var command = request.Adapt<UpdateSupplierStatusCommand>() with { Id = id };
+        var command = new UpdateSupplierStatusCommand { Id = id, Status = status };
         var result = await mediator.Send(command, cancellationToken);
         return HandleResult(result);
     }
@@ -152,9 +152,9 @@ public class SupplierController(IMediator mediator) : ApiController
 
     [HttpPatch]
     [HasPermission(Permissions.Warehouse.SupplierManagement.Edit)]
-    public async Task<IActionResult> UpdateManySupplierStatus([FromBody] UpdateManySupplierStatusCommand request, CancellationToken cancellationToken)
+    public async Task<IActionResult> UpdateManySupplierStatus([FromQuery] short status, [FromBody] UpdateManySupplierStatusCommand request, CancellationToken cancellationToken)
     {
-        var command = request.Adapt<UpdateManySupplierStatusCommand>();
+        var command = request.Adapt<UpdateManySupplierStatusCommand>() with { Status = status };
         var result = await mediator.Send(command, cancellationToken);
         return HandleResult(result);
     }

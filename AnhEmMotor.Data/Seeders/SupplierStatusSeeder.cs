@@ -28,15 +28,8 @@ public static class SupplierStatusSeeder
             .ToList();
         if (statusesToDelete.Count != 0)
         {
-            var statusKeys = statusesToDelete.Select(s => s.Key).ToList();
-            var hasReferences = await context.Set<Supplier>()
-                .AnyAsync(s => s.StatusId != null && statusKeys.Contains(s.StatusId), cancellationToken)
-                .ConfigureAwait(false);
-            if (!hasReferences)
-            {
-                context.Set<SupplierStatus>().RemoveRange(statusesToDelete);
-                await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-            }
+            context.Set<SupplierStatus>().RemoveRange(statusesToDelete);
+            await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
     }
 }

@@ -21,6 +21,7 @@ using Application.Features.InventoryReceipts.Queries.GetInventoryReceiptStats;
 using Application.Features.InventoryReceipts.Queries.GetInventoryReceiptStatusList;
 using Domain.Constants.Permission;
 using Domain.Constants.RouteNames;
+using Domain.Enums;
 using Infrastructure.Authorization.Attribute;
 using Mapster;
 using MediatR;
@@ -35,8 +36,19 @@ public class InventoryReceiptsController(IMediator mediator) : ApiController
 {
     [HttpGet]
     [HasPermission(Permissions.Warehouse.ReceiptManagement.View)]
-    public async Task<IActionResult> GetInventoryReceipts([FromQuery] SieveModel sieveModel, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetInventoryReceipts([FromQuery] SieveModel sieveModel, [FromQuery] short? status, CancellationToken cancellationToken)
     {
+        if (status.HasValue)
+        {
+            var statusText = EN_InventoryReceipt_StatusExtensions.ToDbStatus(status.Value);
+            if (statusText is null)
+            {
+                return HandleResult(Result.Failure(Error.BadRequest($"Trạng thái '{status.Value}' không hợp lệ.", "status")));
+            }
+            sieveModel.Filters = string.IsNullOrWhiteSpace(sieveModel.Filters)
+                ? $"StatusId=={statusText}"
+                : $"{sieveModel.Filters},StatusId=={statusText}";
+        }
         var query = new GetInventoryReceiptsListQuery() { SieveModel = sieveModel };
         var result = await mediator.Send(query, cancellationToken);
         return HandleResult(result);
@@ -107,9 +119,14 @@ public class InventoryReceiptsController(IMediator mediator) : ApiController
 
     [HttpPatch]
     [HasPermission(Permissions.Warehouse.ReceiptManagement.ApproveReject)]
-    public async Task<IActionResult> UpdateInventoryReceiptStatus(int id, [FromBody] UpdateInventoryReceiptStatusCommand request, CancellationToken cancellationToken)
+    public async Task<IActionResult> UpdateInventoryReceiptStatus([FromQuery] int id, [FromQuery] short status, CancellationToken cancellationToken)
     {
-        var command = request.Adapt<UpdateInventoryReceiptStatusCommand>() with { Id = id };
+        var statusText = EN_InventoryReceipt_StatusExtensions.ToDbStatus(status);
+        if (statusText is null)
+        {
+            return HandleResult(Result.Failure(Error.BadRequest($"Trạng thái '{status}' không hợp lệ. Chỉ chấp nhận: 0 (Draft), 1 (Sent), 2 (Approve), 3 (Reject).", "status")));
+        }
+        var command = new UpdateInventoryReceiptStatusCommand { Id = id, StatusId = statusText };
         var result = await mediator.Send(command, cancellationToken);
         return HandleResult(result);
     }

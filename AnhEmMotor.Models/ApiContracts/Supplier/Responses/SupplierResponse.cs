@@ -12,7 +12,7 @@ namespace Application.ApiContracts.Supplier.Responses
 
         public string? Email { get; set; }
 
-        public string? StatusId { get; set; }
+        public short Status { get; set; }
 
         public string? Notes { get; set; }
 

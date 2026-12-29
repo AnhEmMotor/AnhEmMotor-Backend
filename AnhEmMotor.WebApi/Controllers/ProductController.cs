@@ -1,3 +1,4 @@
+using Application.Common.Models;
 using Application.Features.Products.Commands.AttachTechnologies;
 using Application.Features.Products.Commands.CreateProduct;
 using Application.Features.Products.Commands.DeleteManyProducts;
@@ -17,6 +18,7 @@ using Application.Models.Request;
 using Domain.Constants;
 using Domain.Constants.Permission;
 using Domain.Constants.RouteNames;
+using Domain.Enums;
 using Infrastructure.Authorization.Attribute;
 using Infrastructure.Services;
 using MediatR;
@@ -70,8 +72,19 @@ public class ProductController(ISender sender, IS_Product s_Product) : ApiContro
 
     [HttpGet]
     [RequiresAnyPermissions(Permissions.Warehouse.ProductManagement.View, Permissions.Order.ProductManagement.View)]
-    public async Task<IActionResult> GetProductsForManager([FromQuery] SieveModel request, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetProductsForManager([FromQuery] SieveModel request, [FromQuery] short? status, CancellationToken cancellationToken)
     {
+        if (status.HasValue)
+        {
+            var statusText = EN_Product_StatusExtensions.ToDbStatus(status.Value);
+            if (statusText is null)
+            {
+                return HandleResult(Result.Failure(Error.BadRequest($"Trạng thái '{status.Value}' không hợp lệ. Chỉ chấp nhận: 0 (OutOfBusiness), 1 (ForSale).", "status")));
+            }
+            request.Filters = string.IsNullOrWhiteSpace(request.Filters)
+                ? $"StatusId=={statusText}"
+                : $"{request.Filters},StatusId=={statusText}";
+        }
         var query = GetProductsListForManagerQuery.FromRequest(request);
         var result = await sender.Send(query, cancellationToken);
         return HandleResult(result);
@@ -169,17 +182,27 @@ public class ProductController(ISender sender, IS_Product s_Product) : ApiContro
 
     [HttpPatch]
     [RequiresAnyPermissions(Permissions.Warehouse.ProductManagement.ChangeStatus, Permissions.Order.ProductManagement.ChangeStatus)]
-    public async Task<IActionResult> UpdateProductStatus(int id, [FromBody] UpdateProductStatusCommand request, CancellationToken cancellationToken)
+    public async Task<IActionResult> UpdateProductStatus([FromQuery] int id, [FromQuery] short status, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new UpdateProductStatusCommand() { Id = id, StatusId = request.StatusId }, cancellationToken);
+        var statusText = EN_Product_StatusExtensions.ToDbStatus(status);
+        if (statusText is null)
+        {
+            return HandleResult(Result.Failure(Error.BadRequest($"Trạng thái '{status}' không hợp lệ. Chỉ chấp nhận: 0 (OutOfBusiness), 1 (ForSale).", "status")));
+        }
+        var result = await sender.Send(new UpdateProductStatusCommand() { Id = id, StatusId = statusText }, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPatch]
     [RequiresAnyPermissions(Permissions.Warehouse.ProductManagement.ChangeStatus, Permissions.Order.ProductManagement.ChangeStatus)]
-    public async Task<IActionResult> UpdateManyProductStatuses([FromBody] UpdateManyProductStatusesCommand request, CancellationToken cancellationToken)
+    public async Task<IActionResult> UpdateManyProductStatuses([FromQuery] short status, [FromBody] UpdateManyProductStatusesCommand request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new UpdateManyProductStatusesCommand() { Ids = request.Ids, StatusId = request.StatusId }, cancellationToken);
+        var statusText = EN_Product_StatusExtensions.ToDbStatus(status);
+        if (statusText is null)
+        {
+            return HandleResult(Result.Failure(Error.BadRequest($"Trạng thái '{status}' không hợp lệ. Chỉ chấp nhận: 0 (OutOfBusiness), 1 (ForSale).", "status")));
+        }
+        var result = await sender.Send(new UpdateManyProductStatusesCommand() { Ids = request.Ids, StatusId = statusText }, cancellationToken);
         return HandleResult(result);
     }
 

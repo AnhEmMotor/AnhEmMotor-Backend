@@ -16,8 +16,14 @@ public class WarrantyClaimsController(ISender sender) : ApiController
 {
     [HttpGet]
     [HasPermission(Permissions.Factory.RepairOrderManagement.View)]
-    public async Task<IActionResult> GetList([FromQuery] SieveModel sieve, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetList([FromQuery] SieveModel sieve, [FromQuery] short? status, CancellationToken cancellationToken)
     {
+        if (status.HasValue)
+        {
+            sieve.Filters = string.IsNullOrWhiteSpace(sieve.Filters)
+                ? $"Status=={status.Value}"
+                : $"{sieve.Filters},Status=={status.Value}";
+        }
         var result = await sender.Send(new GetWarrantyClaimsListQuery { Sieve = sieve }, cancellationToken);
         return HandleResult(result);
     }
@@ -58,9 +64,9 @@ public class WarrantyClaimsController(ISender sender) : ApiController
 
     [HttpPatch]
     [HasPermission(Permissions.Factory.RepairOrderManagement.AssignTechnician)]
-    public async Task<IActionResult> UpdateStatus(int id, [FromBody] UpdateWarrantyClaimCommand command, CancellationToken cancellationToken)
+    public async Task<IActionResult> UpdateStatus([FromQuery] int id, [FromQuery] short status, [FromBody(EmptyBodyBehavior = Microsoft.AspNetCore.Mvc.ModelBinding.EmptyBodyBehavior.Allow)] UpdateWarrantyClaimCommand? command, CancellationToken cancellationToken)
     {
-        var merged = command with { Id = id };
+        var merged = (command ?? new UpdateWarrantyClaimCommand(id)) with { Id = id, Status = status };
         var result = await sender.Send(merged, cancellationToken);
         return HandleResult(result);
     }

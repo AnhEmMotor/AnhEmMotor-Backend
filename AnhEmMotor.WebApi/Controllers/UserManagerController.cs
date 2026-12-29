@@ -12,6 +12,7 @@ using Application.Features.UserManager.Queries.GetUserById;
 using Application.Features.UserManager.Queries.GetUsersList;
 using Application.Features.UserManager.Queries.GetUsersListForOutput;
 using Domain.Constants.Permission;
+using Domain.Enums;
 using Infrastructure.Authorization.Attribute;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
@@ -34,8 +35,19 @@ public class UserManagerController(IMediator mediator) : ApiController
 
     [HttpGet]
     [RequiresAnyPermissions(Permissions.Admin.UserManagement.View)]
-    public async Task<IActionResult> GetAllUsers([FromQuery] SieveModel sieveModel, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetAllUsers([FromQuery] SieveModel sieveModel, [FromQuery] short? status, CancellationToken cancellationToken)
     {
+        if (status.HasValue)
+        {
+            var statusText = EN_User_StatusExtensions.ToDbStatus(status.Value);
+            if (statusText is null)
+            {
+                return HandleResult(Application.Common.Models.Result.Failure(Application.Common.Models.Error.BadRequest($"Trạng thái '{status.Value}' không hợp lệ. Chỉ chấp nhận: 0 (Banned), 1 (Active).", "status")));
+            }
+            sieveModel.Filters = string.IsNullOrWhiteSpace(sieveModel.Filters)
+                ? $"Status=={statusText}"
+                : $"{sieveModel.Filters},Status=={statusText}";
+        }
         var query = new GetUsersListQuery() { SieveModel = sieveModel };
         var result = await mediator.Send(query, cancellationToken);
         return HandleResult(result);
@@ -87,21 +99,31 @@ public class UserManagerController(IMediator mediator) : ApiController
 
     [HttpPatch]
     [HasPermission(Permissions.Admin.UserManagement.Edit)]
-    public async Task<IActionResult> ChangeUserStatus(Guid userId, [FromBody] ChangeUserStatusCommand model, CancellationToken cancellationToken)
+    public async Task<IActionResult> ChangeUserStatus([FromQuery] Guid userId, [FromQuery] short status, CancellationToken cancellationToken)
     {
-        var modelToSend = model with { UserId = userId };
+        var statusText = EN_User_StatusExtensions.ToDbStatus(status);
+        if (statusText is null)
+        {
+            return HandleResult(Application.Common.Models.Result.Failure(Application.Common.Models.Error.BadRequest($"Trạng thái '{status}' không hợp lệ. Chỉ chấp nhận: 0 (Banned), 1 (Active).", "status")));
+        }
+        var modelToSend = new ChangeUserStatusCommand { UserId = userId, Status = statusText };
         var result = await mediator.Send(modelToSend, cancellationToken);
         return HandleResult(result);
     }
 
     [HttpPatch]
     [HasPermission(Permissions.Admin.UserManagement.Edit)]
-    public async Task<IActionResult> ChangeMultipleUsersStatus([FromBody] ChangeMultipleUsersStatusCommand model, CancellationToken cancellationToken)
+    public async Task<IActionResult> ChangeMultipleUsersStatus([FromQuery] short status, [FromBody] ChangeMultipleUsersStatusCommand model, CancellationToken cancellationToken)
     {
+        var statusText = EN_User_StatusExtensions.ToDbStatus(status);
+        if (statusText is null)
+        {
+            return HandleResult(Application.Common.Models.Result.Failure(Application.Common.Models.Error.BadRequest($"Trạng thái '{status}' không hợp lệ. Chỉ chấp nhận: 0 (Banned), 1 (Active).", "status")));
+        }
         var result = await mediator.Send(
             new ChangeMultipleUsersStatusCommand()
             {
-                Status = model.Status,
+                Status = statusText,
                 UserIds = model.UserIds,
                 CurrentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier)
             },

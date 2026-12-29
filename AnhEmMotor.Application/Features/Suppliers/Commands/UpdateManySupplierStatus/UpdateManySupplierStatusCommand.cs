@@ -8,5 +8,5 @@ public sealed record UpdateManySupplierStatusCommand : IRequest<Result<List<Supp
 {
     public List<int> Ids { get; init; } = [];
 
-    public string? StatusId { get; init; }
+    public short Status { get; init; }
 }

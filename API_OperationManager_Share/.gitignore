@@ -1,0 +1,93 @@
+## Visual Studio / .NET Core / .NET Web API .gitignore template
+## ============================================================
+
+# Build results
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+[Tt]emp/
+[Dd]ebug/
+[Dd]ebugPublic/
+[Rr]elease/
+[Rr]eleases/
+x64/
+x86/
+[Ww][Ii][Nn]32/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+[Bb]uild/
+
+# Visual Studio files
+.vs/
+*.user
+*.userosscache
+*.sln.docstates
+*.suo
+*.userprefs
+*.pidb
+*.booproj.user
+
+# Visual Studio Code
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+*.code-workspace
+
+# JetBrains Rider / ReSharper / IntelliJ
+.idea/
+*.DotSettings.user
+_ReSharper*/
+
+# NuGet Packages
+*.nupkg
+*.snupkg
+**/[Pp]ackages/*
+!**/[Pp]ackages/build/
+*.nuget.props
+*.nuget.targets
+project.lock.json
+project.assets.json
+
+# Test and Code Coverage results
+TestResults/
+[Tt]est[Rr]esult*/
+*.trx
+coverage*.json
+coverage*.xml
+coverage*.info
+
+# Publish / Deployment outputs
+*.publishsettings
+[Pp]ublish/
+publish/
+
+# Crash dumps and profiling
+*.stackdump
+*.dmp
+*.vsp
+*.vspx
+*.sap
+
+# Auto-generated SQL / migrations cache / local database files
+*.mdf
+*.ldf
+*.ndf
+*.sdf
+
+# Environment / Secret files (uncomment if you want to keep secrets local)
+# appsettings.*.local.json
+# appsettings.Secrets.json
+
+# OS generated files
+.DS_Store
+Thumbs.db
+[Dd]esktop.ini
+$RECYCLE.BIN/
+
+# Transport Management local documentation and SQL scripts
+/API_Transport_Management/docs/
+/API_Transport_Management/sql/

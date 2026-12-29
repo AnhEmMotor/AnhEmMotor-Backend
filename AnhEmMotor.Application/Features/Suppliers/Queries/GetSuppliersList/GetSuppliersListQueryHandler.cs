@@ -14,7 +14,8 @@ public class GetSuppliersListQueryHandler(ISupplierReadRepository repository) : 
     {
         var result = await repository.GetPagedWithTotalInventoryReceiptAsync<SupplierResponse>(
             request.SieveModel!,
-            cancellationToken: cancellationToken)
+            cancellationToken: cancellationToken,
+            status: request.Status)
             .ConfigureAwait(false);
         return result;
     }

@@ -140,7 +140,7 @@ public sealed partial class CreateInventoryReceiptCommandHandler(
                         DataFetchMode.ActiveOnly)
                         .ConfigureAwait(false);
                     if (supplier is null ||
-                        string.Compare(supplier.StatusId, Domain.Constants.SupplierStatus.Active) != 0)
+                        supplier.Status != (short)Domain.Enums.EN_Supplier_Status.Active)
                     {
                         return Error.BadRequest(
                             $"Nhà cung cấp với ID {resolvedSupplierId.Value} không tồn tại hoặc không còn hoạt động.",

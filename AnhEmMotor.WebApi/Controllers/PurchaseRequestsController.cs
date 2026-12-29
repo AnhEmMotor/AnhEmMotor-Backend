@@ -21,6 +21,7 @@ using Application.Features.PurchaseRequests.Queries.GetPurchaseRequestById;
 using Application.Features.PurchaseRequests.Queries.GetPurchaseRequests;
 using Application.Features.PurchaseRequests.Queries.GetPurchaseRequestStatusList;
 using Domain.Constants.Permission;
+using Domain.Enums;
 using Infrastructure.Authorization.Attribute;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
@@ -70,9 +71,14 @@ namespace WebAPI.Controllers.V1
 
         [HttpPatch]
         [HasPermission(Permissions.Warehouse.PurchaseRequestManagement.ApproveReject)]
-        public async Task<IActionResult> ApproveReject(int id, [FromBody] ApproveRejectPurchaseRequestRequest request, CancellationToken cancellationToken)
+        public async Task<IActionResult> ApproveReject([FromQuery] int id, [FromQuery] short status, CancellationToken cancellationToken)
         {
-            var result = await mediator.Send(new ApproveRejectPurchaseRequestCommand(id, request.Status), cancellationToken);
+            var statusText = EN_PurchaseRequest_StatusExtensions.ToDbStatus(status);
+            if (statusText is null)
+            {
+                return HandleResult(Result.Failure(Error.BadRequest($"Trạng thái '{status}' không hợp lệ. Chỉ chấp nhận: 2 (Approve), 3 (Reject).", "status")));
+            }
+            var result = await mediator.Send(new ApproveRejectPurchaseRequestCommand(id, statusText), cancellationToken);
             return HandleResult(result);
         }
 
@@ -86,8 +92,19 @@ namespace WebAPI.Controllers.V1
 
         [HttpGet]
         [HasPermission(Permissions.Warehouse.PurchaseRequestManagement.View)]
-        public async Task<IActionResult> GetAll([FromQuery] SieveModel sieveModel, CancellationToken cancellationToken)
+        public async Task<IActionResult> GetAll([FromQuery] SieveModel sieveModel, [FromQuery] short? status, CancellationToken cancellationToken)
         {
+            if (status.HasValue)
+            {
+                var statusText = EN_PurchaseRequest_StatusExtensions.ToDbStatus(status.Value);
+                if (statusText is null)
+                {
+                    return HandleResult(Result.Failure(Error.BadRequest($"Trạng thái '{status.Value}' không hợp lệ.", "status")));
+                }
+                sieveModel.Filters = string.IsNullOrWhiteSpace(sieveModel.Filters)
+                    ? $"Status=={statusText}"
+                    : $"{sieveModel.Filters},Status=={statusText}";
+            }
             var result = await mediator.Send(
                 new GetPurchaseRequestsQuery { SieveModel = sieveModel },
                 cancellationToken);

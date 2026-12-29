@@ -16,7 +16,8 @@ public interface ISupplierReadRepository
     public Task<PagedResult<TResponse>> GetPagedWithTotalInventoryReceiptAsync<TResponse>(
         SieveModel sieveModel,
         DataFetchMode mode = DataFetchMode.ActiveOnly,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        short? status = null);
 
     public Task<List<SupplierEntity>> GetAllAsync(
         CancellationToken cancellationToken,

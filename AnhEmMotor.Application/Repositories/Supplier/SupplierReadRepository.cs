@@ -33,7 +33,7 @@ public class SupplierReadRepository(
                     Phone = x.Phone,
                     Email = x.Email,
                     Address = x.Address,
-                    StatusId = x.StatusId!,
+                    Status = x.Status,
                     CreatedAt = x.CreatedAt,
                     UpdatedAt = x.UpdatedAt,
                     DeletedAt = x.DeletedAt,
@@ -56,9 +56,14 @@ public class SupplierReadRepository(
     public Task<PagedResult<TResponse>> GetPagedWithTotalInventoryReceiptAsync<TResponse>(
         SieveModel sieveModel,
         DataFetchMode mode = DataFetchMode.ActiveOnly,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        short? status = null)
     {
         var query = GetQueryableWithTotalInventoryReceipt(mode);
+        if (status.HasValue)
+        {
+            query = query.Where(x => x.Status == status.Value);
+        }
         return paginator.ApplyAsync<SupplierWithTotalInventoryReceiptResponse, TResponse>(
             query,
             sieveModel,

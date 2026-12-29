@@ -1,5 +1,5 @@
+using Domain.Enums;
 using FluentValidation;
-using SupplierStatusConstants = Domain.Constants.SupplierStatus;
 
 namespace Application.Features.Suppliers.Commands.UpdateManySupplierStatus;
 
@@ -10,15 +10,12 @@ public class UpdateManySupplierStatusCommandValidator : AbstractValidator<Update
         RuleFor(x => x.Ids)
             .Cascade(CascadeMode.Stop)
             .NotEmpty()
-            .WithMessage("Bạn chưa truyền danh sách Supplier ID để xoá.")
+            .WithMessage("Bạn chưa truyền danh sách Supplier ID để cập nhật.")
             .Must(ids => ids.Count <= 20)
-            .WithMessage("Để đảm bảo an toàn dữ liệu, chỉ được xoá tối đa 20 nhà cung cấp một lần.");
-        RuleFor(x => x.StatusId)
-            .NotEmpty()
-            .WithMessage("Trạng thái mới không được để trống.")
-            .Must(statusId => SupplierStatusConstants.IsValid(statusId))
-            .WithMessage(
-                (command, statusId) => $"Trạng thái '{statusId}' không hợp lệ. Chỉ chấp nhận: {string.Join(", ", SupplierStatusConstants.AllowedValues)}");
+            .WithMessage("Để đảm bảo an toàn dữ liệu, chỉ được cập nhật tối đa 20 nhà cung cấp một lần.");
+        RuleFor(x => x.Status)
+            .Must(status => Enum.IsDefined(typeof(EN_Supplier_Status), status))
+            .WithMessage((command, status) => $"Trạng thái '{status}' không hợp lệ. Chỉ chấp nhận: -1 (Deleted), 0 (Inactive), 1 (Active).");
         RuleForEach(x => x.Ids).NotEmpty();
     }
 }

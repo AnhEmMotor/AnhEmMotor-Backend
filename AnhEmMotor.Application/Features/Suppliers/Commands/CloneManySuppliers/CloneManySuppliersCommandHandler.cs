@@ -50,7 +50,7 @@ public class CloneManySuppliersCommandHandler(
                 Name = newName,
                 Phone = existingSupplier.Phone,
                 Email = existingSupplier.Email,
-                StatusId = existingSupplier.StatusId,
+                Status = existingSupplier.Status,
                 Notes = existingSupplier.Notes,
                 Address = existingSupplier.Address,
                 TaxIdentificationNumber = existingSupplier.TaxIdentificationNumber,

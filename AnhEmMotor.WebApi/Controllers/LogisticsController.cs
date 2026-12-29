@@ -113,9 +113,13 @@ public class LogisticsController(IMediator mediator) : ControllerBase
     }
 
     [HttpPut]
-    public async Task<IActionResult> UpdateStatus(int id, [FromBody] UpdateParcelStatusCommand command, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> UpdateStatus([FromQuery] int id, [FromQuery] short status, CancellationToken cancellationToken = default)
     {
-        command.Id = id;
+        if (!Enum.IsDefined(typeof(ParcelDeliveryStatus), (int)status))
+        {
+            return BadRequest($"Trạng thái '{status}' không hợp lệ.");
+        }
+        var command = new UpdateParcelStatusCommand { Id = id, NewStatus = (ParcelDeliveryStatus)status };
         var result = await mediator.Send(command, cancellationToken);
         if (!result)
             return NotFound();
@@ -143,15 +147,9 @@ public class LogisticsController(IMediator mediator) : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetReturns([FromQuery] string? status, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> GetReturns([FromQuery] ReturnOrderStatus? status, CancellationToken cancellationToken = default)
     {
-        ReturnOrderStatus? parsedStatus = null;
-        if (!string.IsNullOrWhiteSpace(status) &&
-            Enum.TryParse<ReturnOrderStatus>(status, ignoreCase: true, out var statusValue))
-        {
-            parsedStatus = statusValue;
-        }
-        var result = await mediator.Send(new GetReturnsQuery { Status = parsedStatus }, cancellationToken);
+        var result = await mediator.Send(new GetReturnsQuery { Status = status }, cancellationToken);
         return Ok(result);
     }
 

@@ -90,7 +90,7 @@ public class ImportSuppliersCommandHandler(
                         TaxIdentificationNumber = createCommand.TaxIdentificationNumber,
                         Notes = createCommand.Notes,
                         PartnerTypeId = createCommand.PartnerTypeId,
-                        StatusId = "active"
+                        Status = (short)Domain.Enums.EN_Supplier_Status.Active
                     });
             }
         }

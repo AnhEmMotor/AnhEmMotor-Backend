@@ -34,7 +34,7 @@ public class UpdateManySupplierStatusCommandHandler(
         }
         foreach (var supplier in suppliers)
         {
-            supplier.StatusId = request.StatusId;
+            supplier.Status = request.Status;
             updateRepository.Update(supplier);
         }
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

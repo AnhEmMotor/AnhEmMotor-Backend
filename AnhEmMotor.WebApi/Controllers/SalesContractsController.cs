@@ -11,6 +11,7 @@ using Application.Features.SalesContracts.Queries.GetSalesContractsList;
 using Application.Features.SalesContracts.Queries.GetSalesContractStatistics;
 using Domain.Constants;
 using Domain.Constants.Permission;
+using Domain.Enums;
 using Infrastructure.Authorization.Attribute;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
@@ -72,9 +73,14 @@ public class SalesContractsController(IMediator mediator) : ApiController
 
     [HttpPatch]
     [HasPermission(Permissions.Order.ContractManagement.Edit)]
-    public async Task<IActionResult> UpdateSalesContractStatus(Guid id, [FromBody] UpdateContractStatusRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> UpdateSalesContractStatus([FromQuery] Guid id, [FromQuery] short status, [FromBody(EmptyBodyBehavior = Microsoft.AspNetCore.Mvc.ModelBinding.EmptyBodyBehavior.Allow)] UpdateContractStatusRequest? request, CancellationToken cancellationToken)
     {
-        var command = new UpdateSalesContractStatusCommand(id, request.Status, request.RejectReason);
+        var statusText = EN_SalesContract_StatusExtensions.ToDbStatus(status);
+        if (statusText is null)
+        {
+            return HandleResult(Application.Common.Models.Result.Failure(Application.Common.Models.Error.BadRequest($"Trạng thái '{status}' không hợp lệ.", "status")));
+        }
+        var command = new UpdateSalesContractStatusCommand(id, statusText, request?.RejectReason);
         var result = await mediator.Send(command, cancellationToken);
         return HandleResult(result);
     }

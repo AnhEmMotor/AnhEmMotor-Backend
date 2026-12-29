@@ -36,7 +36,7 @@ namespace Infrastructure.Persistence
             }
             var builder = new DbContextOptionsBuilder<MySqlDbContext>();
             var serverVersion = new MySqlServerVersion(new Version(8, 0, 0));
-            builder.UseMySql(connectionString, serverVersion, b => b.MigrationsAssembly("Infrastructure"));
+            builder.UseMySql(connectionString, serverVersion, b => b.MigrationsAssembly(typeof(MySqlDbContextFactory).Assembly.GetName().Name));
             return new MySqlDbContext(builder.Options);
         }
     }

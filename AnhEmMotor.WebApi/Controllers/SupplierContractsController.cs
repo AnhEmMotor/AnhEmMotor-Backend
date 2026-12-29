@@ -14,6 +14,7 @@ using Application.Features.SupplierContracts.Queries.GetSupplierContractStatisti
 using Application.Features.Suppliers.Queries.GetSuppliersList;
 using Domain.Constants.Permission;
 using Domain.Constants.RouteNames;
+using Domain.Enums;
 using Infrastructure.Authorization.Attribute;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
@@ -77,6 +78,20 @@ public class SupplierContractsController(IMediator mediator) : ApiController
     public async Task<IActionResult> UpdateSupplierContract(Guid id, [FromBody] UpdateSupplierContractRequest request, CancellationToken cancellationToken)
     {
         var command = new UpdateSupplierContractCommand(id, request);
+        var result = await mediator.Send(command, cancellationToken);
+        return HandleResult(result);
+    }
+
+    [HttpPatch]
+    [RequiresAnyPermissions(Permissions.Warehouse.SupplierManagement.Edit, Permissions.Accountant.SupplierContractManagement.Edit)]
+    public async Task<IActionResult> UpdateSupplierContractStatus([FromQuery] Guid id, [FromQuery] short status, CancellationToken cancellationToken)
+    {
+        var statusText = EN_SupplierContract_StatusExtensions.ToDbStatus(status);
+        if (statusText is null)
+        {
+            return HandleResult(Application.Common.Models.Result.Failure(Application.Common.Models.Error.BadRequest($"Trạng thái '{status}' không hợp lệ.", "status")));
+        }
+        var command = new UpdateSupplierContractCommand(id, new UpdateSupplierContractRequest { Status = statusText });
         var result = await mediator.Send(command, cancellationToken);
         return HandleResult(result);
     }

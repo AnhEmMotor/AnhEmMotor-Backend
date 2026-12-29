@@ -5448,9 +5448,12 @@ namespace Infrastructure.SqlServerMigrations
                         .HasColumnType("nvarchar(15)")
                         .HasColumnName("Phone");
 
-                    b.Property<string>("StatusId")
-                        .HasColumnType("nvarchar(450)")
-                        .HasColumnName("StatusId");
+                    b.Property<short>("Status")
+                        .HasColumnType("smallint")
+                        .HasColumnName("Status");
+
+                    b.Property<string>("SupplierStatusKey")
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("TaxIdentificationNumber")
                         .HasColumnType("varchar(20)")
@@ -5463,7 +5466,7 @@ namespace Infrastructure.SqlServerMigrations
 
                     b.HasIndex("PartnerTypeId");
 
-                    b.HasIndex("StatusId");
+                    b.HasIndex("SupplierStatusKey");
 
                     b.ToTable("Supplier");
                 });
@@ -7990,13 +7993,11 @@ namespace Infrastructure.SqlServerMigrations
                         .WithMany("Suppliers")
                         .HasForeignKey("PartnerTypeId");
 
-                    b.HasOne("Domain.Entities.SupplierStatus", "SupplierStatus")
+                    b.HasOne("Domain.Entities.SupplierStatus", null)
                         .WithMany("Suppliers")
-                        .HasForeignKey("StatusId");
+                        .HasForeignKey("SupplierStatusKey");
 
                     b.Navigation("PartnerType");
-
-                    b.Navigation("SupplierStatus");
                 });
 
             modelBuilder.Entity("Domain.Entities.SupplierContact", b =>

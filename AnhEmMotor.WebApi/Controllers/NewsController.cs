@@ -16,6 +16,7 @@ using Application.Features.News.Queries.GetProductsForNews;
 using Application.Features.News.Queries.GetRelatedNewsPublic;
 using Application.Features.NewsCategories.Queries.GetNewsCategoryList;
 using Domain.Constants.Permission;
+using Domain.Enums;
 using Infrastructure.Authorization.Attribute;
 using Mapster;
 using MediatR;
@@ -116,9 +117,13 @@ public class NewsController(IMediator mediator) : ApiController
 
     [HttpPatch]
     [HasPermission(Permissions.Marketing.NewsManagement.Edit)]
-    public async Task<IActionResult> UpdateStatus(int id, [FromBody] UpdateNewsStatusCommand request, CancellationToken cancellationToken)
+    public async Task<IActionResult> UpdateStatus([FromQuery] int id, [FromQuery] short status, CancellationToken cancellationToken)
     {
-        var command = request.Adapt<UpdateNewsStatusCommand>() with { Id = id };
+        if (status != (short)EN_News_Status.Draft && status != (short)EN_News_Status.Published)
+        {
+            return HandleResult(Application.Common.Models.Result<Unit>.Failure("Trạng thái bài viết không hợp lệ. Chỉ chấp nhận: 0 (Draft), 1 (Published)."));
+        }
+        var command = new UpdateNewsStatusCommand { Id = id, IsPublished = status == (short)EN_News_Status.Published };
         var result = await mediator.Send(command, cancellationToken);
         return HandleResult(result);
     }

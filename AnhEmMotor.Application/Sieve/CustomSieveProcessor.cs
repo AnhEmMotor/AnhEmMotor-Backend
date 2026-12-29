@@ -70,7 +70,7 @@ public class CustomSieveProcessor(IOptions<SieveOptions> options) : SieveProcess
         mapper.Property<Supplier>(s => s.Phone).CanFilter();
         mapper.Property<Supplier>(s => s.Email).CanFilter();
         mapper.Property<Supplier>(s => s.TaxIdentificationNumber).CanFilter();
-        mapper.Property<Supplier>(s => s.StatusId).CanSort().CanFilter();
+        mapper.Property<Supplier>(s => s.Status).CanSort().CanFilter();
         mapper.Property<Supplier>(s => s.Address).CanFilter();
         mapper.Property<Supplier>(s => s.PartnerTypeId).CanSort().CanFilter();
         mapper.Property<SupplierResponse>(s => s.Id).CanSort().CanFilter();
@@ -78,7 +78,7 @@ public class CustomSieveProcessor(IOptions<SieveOptions> options) : SieveProcess
         mapper.Property<SupplierResponse>(s => s.Phone).CanFilter();
         mapper.Property<SupplierResponse>(s => s.Email).CanFilter();
         mapper.Property<SupplierResponse>(s => s.Address).CanFilter();
-        mapper.Property<SupplierResponse>(s => s.StatusId).CanSort().CanFilter();
+        mapper.Property<SupplierResponse>(s => s.Status).CanSort().CanFilter();
         mapper.Property<SupplierResponse>(s => s.PartnerTypeId).CanSort().CanFilter();
         mapper.Property<SupplierResponse>(s => s.TaxIdentificationNumber).CanFilter();
         mapper.Property<SupplierWithTotalInventoryReceiptResponse>(s => s.Id).CanSort().CanFilter();
@@ -86,7 +86,7 @@ public class CustomSieveProcessor(IOptions<SieveOptions> options) : SieveProcess
         mapper.Property<SupplierWithTotalInventoryReceiptResponse>(s => s.Phone).CanSort().CanFilter();
         mapper.Property<SupplierWithTotalInventoryReceiptResponse>(s => s.Email).CanSort().CanFilter();
         mapper.Property<SupplierWithTotalInventoryReceiptResponse>(s => s.Address).CanSort().CanFilter();
-        mapper.Property<SupplierWithTotalInventoryReceiptResponse>(s => s.StatusId).CanSort().CanFilter();
+        mapper.Property<SupplierWithTotalInventoryReceiptResponse>(s => s.Status).CanSort().CanFilter();
         mapper.Property<SupplierWithTotalInventoryReceiptResponse>(s => s.CreatedAt).CanSort().CanFilter();
         mapper.Property<SupplierWithTotalInventoryReceiptResponse>(s => s.UpdatedAt).CanSort().CanFilter();
         mapper.Property<SupplierWithTotalInventoryReceiptResponse>(s => s.DeletedAt).CanSort().CanFilter();

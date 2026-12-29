@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using Domain.Enums;
 
 namespace Domain.Entities
 {
@@ -19,9 +20,8 @@ namespace Domain.Entities
         [Column("Email", TypeName = "nvarchar(50)")]
         public string? Email { get; set; }
 
-        [Column("StatusId")]
-        [ForeignKey("SupplierStatus")]
-        public string? StatusId { get; set; }
+        [Column("Status")]
+        public short Status { get; set; } = (short)EN_Supplier_Status.Active;
 
         [Column("Notes", TypeName = "nvarchar(MAX)")]
         public string? Notes { get; set; }
@@ -37,8 +37,6 @@ namespace Domain.Entities
         public string? PartnerTypeId { get; set; }
 
         public PartnerType? PartnerType { get; set; }
-
-        public SupplierStatus? SupplierStatus { get; set; }
 
         public ICollection<SupplierContact> SupplierContacts { get; set; } = [];
 

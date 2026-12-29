@@ -1,4 +1,4 @@
-using Domain.Constants;
+using Domain.Enums;
 using FluentValidation;
 
 namespace Application.Features.Suppliers.Commands.UpdateSupplierStatus;
@@ -7,9 +7,8 @@ public class UpdateSupplierStatusCommandValidator : AbstractValidator<UpdateSupp
 {
     public UpdateSupplierStatusCommandValidator()
     {
-        RuleFor(x => x.StatusId)
-            .NotEmpty()
-            .Must(status => SupplierStatus.IsValid(status))
-            .WithMessage($"Status must be one of: {string.Join(", ", SupplierStatus.AllowedValues)}");
+        RuleFor(x => x.Status)
+            .Must(status => Enum.IsDefined(typeof(EN_Supplier_Status), status))
+            .WithMessage("Status must be one of: -1 (Deleted), 0 (Inactive), 1 (Active).");
     }
 }

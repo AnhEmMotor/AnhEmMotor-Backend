@@ -14,7 +14,7 @@ namespace Application.ApiContracts.Supplier.Responses
 
         public string? Address { get; set; }
 
-        public string StatusId { get; set; } = string.Empty;
+        public short Status { get; set; }
 
         public DateTimeOffset? CreatedAt { get; set; }
 

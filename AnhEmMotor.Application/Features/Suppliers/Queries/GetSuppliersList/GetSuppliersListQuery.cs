@@ -9,5 +9,7 @@ namespace Application.Features.Suppliers.Queries.GetSuppliersList;
 public sealed record GetSuppliersListQuery : IRequest<Result<PagedResult<SupplierResponse>>>
 {
     public SieveModel? SieveModel { get; init; }
+
+    public short? Status { get; init; }
 }
 

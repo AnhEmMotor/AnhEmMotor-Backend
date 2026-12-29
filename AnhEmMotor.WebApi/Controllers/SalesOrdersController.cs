@@ -32,6 +32,7 @@ using Application.Interfaces.Services;
 using Domain.Constants.Order;
 using Domain.Constants.Permission;
 using Domain.Constants.RouteNames;
+using Domain.Enums;
 using Infrastructure.Authorization.Attribute;
 using Mapster;
 using MediatR;
@@ -72,15 +73,37 @@ public class SalesOrdersController(IMediator mediator, ICurrentUserContext curre
 
     [HttpGet]
     [RequiresAnyPermissions(Permissions.Order.OrderManagement.View, Permissions.Order.DraftOrderManagement.View, Permissions.Order.SalesInvoiceManagement.View)]
-    public Task<IActionResult> GetConfirmedOutputs([FromQuery] SieveModel sieveModel, CancellationToken cancellationToken, [FromQuery] string? search = null, [FromQuery] bool withoutContract = false)
+    public Task<IActionResult> GetConfirmedOutputs([FromQuery] SieveModel sieveModel, CancellationToken cancellationToken, [FromQuery] string? search = null, [FromQuery] bool withoutContract = false, [FromQuery] short? status = null)
     {
+        if (status.HasValue)
+        {
+            var statusText = EN_Order_StatusExtensions.ToDbStatus(status.Value);
+            if (statusText is null)
+            {
+                return Task.FromResult(HandleResult(Result.Failure(Error.BadRequest($"Trạng thái '{status.Value}' không hợp lệ.", "status"))));
+            }
+            sieveModel.Filters = string.IsNullOrWhiteSpace(sieveModel.Filters)
+                ? $"StatusId=={statusText}"
+                : $"{sieveModel.Filters},StatusId=={statusText}";
+        }
         return GetOutputsByStatusesAsync(sieveModel, search, OrderStatus.ConfirmedOrderStatuses, withoutContract, cancellationToken);
     }
 
     [HttpGet]
     [RequiresAnyPermissions(Permissions.Order.OrderManagement.View, Permissions.Order.DraftOrderManagement.View, Permissions.Order.SalesInvoiceManagement.View)]
-    public Task<IActionResult> GetUnconfirmedOutputs([FromQuery] SieveModel sieveModel, CancellationToken cancellationToken, [FromQuery] string? search = null)
+    public Task<IActionResult> GetUnconfirmedOutputs([FromQuery] SieveModel sieveModel, CancellationToken cancellationToken, [FromQuery] string? search = null, [FromQuery] short? status = null)
     {
+        if (status.HasValue)
+        {
+            var statusText = EN_Order_StatusExtensions.ToDbStatus(status.Value);
+            if (statusText is null)
+            {
+                return Task.FromResult(HandleResult(Result.Failure(Error.BadRequest($"Trạng thái '{status.Value}' không hợp lệ.", "status"))));
+            }
+            sieveModel.Filters = string.IsNullOrWhiteSpace(sieveModel.Filters)
+                ? $"StatusId=={statusText}"
+                : $"{sieveModel.Filters},StatusId=={statusText}";
+        }
         return GetOutputsByStatusesAsync(sieveModel, search, OrderStatus.UnconfirmedOrderStatuses, false, cancellationToken);
     }
 
@@ -239,11 +262,17 @@ public class SalesOrdersController(IMediator mediator, ICurrentUserContext curre
 
     [HttpPatch]
     [RequiresAnyPermissions(Permissions.Order.OrderManagement.ChangeStatus, Permissions.Order.DraftOrderManagement.ChangeStatus, Permissions.Order.SalesInvoiceManagement.ChangeStatus)]
-    public async Task<IActionResult> UpdateOutputStatus(int id, [FromBody] UpdateOutputStatusCommand request, CancellationToken cancellationToken)
+    public async Task<IActionResult> UpdateOutputStatus([FromQuery] int id, [FromQuery] short status, [FromBody(EmptyBodyBehavior = Microsoft.AspNetCore.Mvc.ModelBinding.EmptyBodyBehavior.Allow)] UpdateOutputStatusCommand? request, CancellationToken cancellationToken)
     {
-        var command = request.Adapt<UpdateOutputStatusCommand>() with
+        var statusText = EN_Order_StatusExtensions.ToDbStatus(status);
+        if (statusText is null)
+        {
+            return HandleResult(Result.Failure(Error.BadRequest($"Trạng thái '{status}' không hợp lệ.", "status")));
+        }
+        var command = (request ?? new UpdateOutputStatusCommand()) with
         {
             Id = id,
+            StatusId = statusText,
             CurrentUserId = currentUserContext.GetUserId()
         };
         var result = await mediator.Send(command, cancellationToken);
@@ -252,9 +281,14 @@ public class SalesOrdersController(IMediator mediator, ICurrentUserContext curre
 
     [HttpPatch]
     [RequiresAnyPermissions(Permissions.Order.OrderManagement.ChangeStatus, Permissions.Order.DraftOrderManagement.ChangeStatus, Permissions.Order.SalesInvoiceManagement.ChangeStatus)]
-    public async Task<IActionResult> UpdateManyOutputStatus([FromBody] UpdateManyOutputStatusCommand request, CancellationToken cancellationToken)
+    public async Task<IActionResult> UpdateManyOutputStatus([FromQuery] short status, [FromBody] UpdateManyOutputStatusCommand request, CancellationToken cancellationToken)
     {
-        var command = request.Adapt<UpdateManyOutputStatusCommand>();
+        var statusText = EN_Order_StatusExtensions.ToDbStatus(status);
+        if (statusText is null)
+        {
+            return HandleResult(Result.Failure(Error.BadRequest($"Trạng thái '{status}' không hợp lệ.", "status")));
+        }
+        var command = request.Adapt<UpdateManyOutputStatusCommand>() with { StatusId = statusText };
         var result = await mediator.Send(command, cancellationToken);
         return HandleResult(result);
     }
