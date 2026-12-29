@@ -2,8 +2,8 @@ using Application.Common.Models;
 using Application.Interfaces.Repositories;
 using Application.Interfaces.Repositories.PurchaseRequest;
 using Application.Interfaces.Services;
-using Domain.Constants.PurchaseRequest;
 using Domain.Entities;
+using Domain.Enums;
 using MediatR;
 using System;
 
@@ -25,12 +25,12 @@ namespace Application.Features.PurchaseRequests.Commands.ApproveRejectPurchaseRe
             {
                 return Result.Failure(Error.NotFound($"Không tìm thấy yêu cầu mua hàng có ID {request.Id}.", "Id"));
             }
-            if (!string.Equals(request.Status, PurchaseRequestStatus.Approve, StringComparison.OrdinalIgnoreCase) &&
-                !string.Equals(request.Status, PurchaseRequestStatus.Reject, StringComparison.OrdinalIgnoreCase))
+            if (request.Status != (short)EN_PurchaseRequest_Status.Approve &&
+                request.Status != (short)EN_PurchaseRequest_Status.Reject)
             {
                 return Result.Failure(Error.BadRequest("Trạng thái phê duyệt không hợp lệ.", "Status"));
             }
-            if (!string.Equals(pr.Status, PurchaseRequestStatus.Sent, StringComparison.OrdinalIgnoreCase))
+            if (pr.Status != (short)EN_PurchaseRequest_Status.Sent)
             {
                 return Result.Failure(
                     Error.BadRequest(
@@ -40,11 +40,11 @@ namespace Application.Features.PurchaseRequests.Commands.ApproveRejectPurchaseRe
             var currentUserId = currentUserContext.GetUserId();
             var oldStatus = pr.Status;
             pr.Status = request.Status;
-            if (string.Equals(request.Status, PurchaseRequestStatus.Approve, StringComparison.OrdinalIgnoreCase))
+            if (request.Status == (short)EN_PurchaseRequest_Status.Approve)
             {
                 pr.ApprovedBy = currentUserId;
                 pr.RejectedBy = null;
-            } else if (string.Equals(request.Status, PurchaseRequestStatus.Reject, StringComparison.OrdinalIgnoreCase))
+            } else if (request.Status == (short)EN_PurchaseRequest_Status.Reject)
             {
                 pr.RejectedBy = currentUserId;
                 pr.ApprovedBy = null;
@@ -56,8 +56,8 @@ namespace Application.Features.PurchaseRequests.Commands.ApproveRejectPurchaseRe
                 Action = "UpdateStatus",
                 ChangedById = currentUserId,
                 ChangedAt = DateTimeOffset.UtcNow,
-                OldStatusId = oldStatus,
-                NewStatusId = pr.Status,
+                OldStatusId = oldStatus.ToString(),
+                NewStatusId = pr.Status.ToString(),
                 OldNotes = pr.Note,
                 NewNotes = pr.Note
             };

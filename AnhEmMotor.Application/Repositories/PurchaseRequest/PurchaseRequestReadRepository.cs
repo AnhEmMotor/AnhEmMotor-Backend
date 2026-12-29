@@ -3,6 +3,7 @@ using Application.Interfaces.Repositories.PurchaseRequest;
 using Domain.Constants;
 using Domain.Constants.PurchaseRequest;
 using Domain.Entities;
+using Domain.Enums;
 using Domain.Primitives;
 using Infrastructure.DBContexts;
 using Microsoft.EntityFrameworkCore;
@@ -38,7 +39,7 @@ namespace Infrastructure.Repositories.PurchaseRequest
                 .Include(x => x.PurchaseRequestItems.Where(item => item.DeletedAt == null))
                 .ThenInclude(r => r.InventoryReceiptInfos.Where(ii => ii.DeletedAt == null))
                 .ThenInclude(ii => ii.InventoryReceipt)
-                .Where(x => x.Status == PurchaseRequestStatus.Approve)
+                .Where(x => x.Status == (short)EN_PurchaseRequest_Status.Approve)
                 .Where(
                     x => x.PurchaseRequestItems
                         .Where(item => item.DeletedAt == null)

@@ -33,7 +33,7 @@ public class CreatePurchaseRequestForChatCommandHandler(ISender sender, IServerD
         var dto = new ChatCreatePurchaseRequestResultDto
         {
             PurchaseRequestId = result.Value.Id,
-            Status = result.Value.Status,
+            Status = result.Value.Status.ToString(),
             ItemCount = result.Value.Items.Count
         };
         var meta = new ChatToolEnvelopeMeta(

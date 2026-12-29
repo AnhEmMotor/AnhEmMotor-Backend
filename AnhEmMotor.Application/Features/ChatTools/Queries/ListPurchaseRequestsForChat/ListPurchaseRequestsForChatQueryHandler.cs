@@ -35,7 +35,7 @@ public class ListPurchaseRequestsForChatQueryHandler(
                 pr => new ChatPurchaseRequestListItemDto
                 {
                     PurchaseRequestId = pr.Id,
-                    Status = pr.Status,
+                    Status = pr.Status.ToString(),
                     Note = pr.Note,
                     CreatedByName = pr.CreatedByName,
                     TotalItems = pr.TotalItems,

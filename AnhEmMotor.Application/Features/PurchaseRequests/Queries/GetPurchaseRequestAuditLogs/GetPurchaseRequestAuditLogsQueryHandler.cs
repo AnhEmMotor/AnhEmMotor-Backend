@@ -103,10 +103,11 @@ namespace Application.Features.PurchaseRequests.Queries.GetPurchaseRequestAuditL
         {
             return statusId?.ToLower() switch
             {
-                PurchaseRequestStatus.Draft => "Nháp",
-                PurchaseRequestStatus.Sent => "Chờ duyệt",
-                PurchaseRequestStatus.Approve => "Đã duyệt",
-                PurchaseRequestStatus.Reject => "Từ chối",
+                PurchaseRequestStatus.Draft or "0" => "Nháp",
+                PurchaseRequestStatus.Sent or "1" => "Chờ duyệt",
+                PurchaseRequestStatus.Approve or "2" => "Đã duyệt",
+                PurchaseRequestStatus.Reject or "3" => "Từ chối",
+                "deleted" or "-1" => "Đã xóa",
                 _ => statusId
             };
         }

@@ -13,6 +13,7 @@ public class ApplicationUser : IdentityUser<Guid>
 
     public DateTimeOffset RefreshTokenExpiryTime { get; set; }
 
+    [System.ComponentModel.DataAnnotations.MaxLength(50)]
     public string Status { get; set; } = UserStatus.Active;
 
     public DateTimeOffset? DeletedAt { get; set; }

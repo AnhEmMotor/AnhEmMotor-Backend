@@ -59,6 +59,7 @@ namespace Domain.Entities
 
         public string? BankName { get; set; }
 
+        [System.ComponentModel.DataAnnotations.MaxLength(50)]
         public string Status { get; set; } = "pending";
 
         public string? ProcessedBy { get; set; }

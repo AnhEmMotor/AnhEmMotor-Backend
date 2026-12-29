@@ -3,6 +3,7 @@ using Application.Interfaces.Repositories;
 using Application.Interfaces.Repositories.PurchaseRequest;
 using Application.Interfaces.Services;
 using Domain.Entities;
+using Domain.Enums;
 using MediatR;
 using System;
 
@@ -22,13 +23,13 @@ namespace Application.Features.PurchaseRequests.Commands.SendPurchaseRequest
             {
                 return Result.Failure(Error.NotFound($"Không tìm thấy yêu cầu mua hàng có ID {request.Id}.", "Id"));
             }
-            if (!string.Equals(pr.Status, "draft", StringComparison.OrdinalIgnoreCase))
+            if (pr.Status != (short)EN_PurchaseRequest_Status.Draft)
             {
                 return Result.Failure(
                     Error.BadRequest("Chỉ có thể gửi yêu cầu mua hàng đang ở trạng thái Nháp (Draft).", "Status"));
             }
             var oldStatus = pr.Status;
-            pr.Status = "sent";
+            pr.Status = (short)EN_PurchaseRequest_Status.Sent;
             pr.SentBy = currentUserContext?.GetUserId();
             updateRepository.Update(pr);
             var auditLog = new PurchaseRequestAuditLog
@@ -37,8 +38,8 @@ namespace Application.Features.PurchaseRequests.Commands.SendPurchaseRequest
                 Action = "UpdateStatus",
                 ChangedById = pr.SentBy,
                 ChangedAt = DateTimeOffset.UtcNow,
-                OldStatusId = oldStatus,
-                NewStatusId = pr.Status,
+                OldStatusId = oldStatus.ToString(),
+                NewStatusId = pr.Status.ToString(),
                 OldNotes = pr.Note,
                 NewNotes = pr.Note
             };

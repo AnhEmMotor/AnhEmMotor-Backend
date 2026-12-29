@@ -22,6 +22,7 @@ namespace Domain.Entities
 
         public TicketPriority Priority { get; set; }
 
+        [System.ComponentModel.DataAnnotations.MaxLength(50)]
         public string Status { get; set; } = string.Empty;
 
         public DateTime? ResolvedAt { get; set; }

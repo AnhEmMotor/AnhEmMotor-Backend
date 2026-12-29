@@ -49,7 +49,7 @@ public class AssignRolesCommandHandler(
                 if (usersWithThisRole.Count <= 1 && usersWithThisRole.Any(u => u.Id == request.UserId))
                 {
                     return Error.Validation(
-                        $"Cannot remove SuperRole '{roleToRemove}'. This user is the last one holding this role.",
+                        $"Không thể gỡ vai trò '{roleToRemove}' vì đây là tài khoản cuối cùng giữ vai trò này.",
                         "RoleIds");
                 }
             }

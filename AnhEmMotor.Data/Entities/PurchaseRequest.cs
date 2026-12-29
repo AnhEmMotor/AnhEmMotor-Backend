@@ -1,6 +1,7 @@
 using System;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using Domain.Enums;
 
 namespace Domain.Entities
 {
@@ -11,8 +12,8 @@ namespace Domain.Entities
         [Column("Id")]
         public int Id { get; set; }
 
-        [Column("Status", TypeName = "varchar(30)")]
-        public string Status { get; set; } = "draft";
+        [Column("Status")]
+        public short Status { get; set; } = (short)EN_PurchaseRequest_Status.Draft;
 
         [Column("Note", TypeName = "nvarchar(MAX)")]
         public string? Note { get; set; }

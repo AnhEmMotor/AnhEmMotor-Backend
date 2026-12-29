@@ -39,7 +39,7 @@ public class CloneManyPurchaseRequestsCommandHandler(
         {
             var newRequest = new PurchaseRequest
             {
-                Status = "draft",
+                Status = (short)Domain.Enums.EN_PurchaseRequest_Status.Draft,
                 Note = src.Note + " (Bản sao)",
                 CreatedBy = null,
                 SentBy = null,

@@ -8,6 +8,7 @@ using Application.Interfaces.Repositories.Supplier;
 using Application.Interfaces.Services;
 using Domain.Constants;
 using Domain.Entities;
+using Domain.Enums;
 using Mapster;
 using MediatR;
 using System;
@@ -35,7 +36,7 @@ namespace Application.Features.PurchaseRequests.Commands.UpdatePurchaseRequest
             {
                 return Error.NotFound($"Không tìm thấy yêu cầu mua hàng có ID {request.Id}.", "Id");
             }
-            if (string.Equals(pr.Status, "sent", StringComparison.OrdinalIgnoreCase))
+            if (pr.Status == (short)EN_PurchaseRequest_Status.Sent)
             {
                 var userId = currentUserContext.GetUserId();
                 if (!await permissionReadRepository.CheckUserPermissionsAsync(
@@ -48,8 +49,8 @@ namespace Application.Features.PurchaseRequests.Commands.UpdatePurchaseRequest
                         "Bạn không có quyền chỉnh sửa yêu cầu mua hàng khi đã ở trạng thái Sent.",
                         "Status");
                 }
-            } else if (string.Equals(pr.Status, "approve", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(pr.Status, "reject", StringComparison.OrdinalIgnoreCase))
+            } else if (pr.Status == (short)EN_PurchaseRequest_Status.Approve ||
+                pr.Status == (short)EN_PurchaseRequest_Status.Reject)
             {
                 return Error.BadRequest(
                     "Không thể chỉnh sửa yêu cầu mua hàng đã được Phê duyệt hoặc Từ chối.",

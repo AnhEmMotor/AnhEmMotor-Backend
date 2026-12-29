@@ -73,12 +73,11 @@ namespace WebAPI.Controllers.V1
         [HasPermission(Permissions.Warehouse.PurchaseRequestManagement.ApproveReject)]
         public async Task<IActionResult> ApproveReject([FromQuery] int id, [FromQuery] short status, CancellationToken cancellationToken)
         {
-            var statusText = EN_PurchaseRequest_StatusExtensions.ToDbStatus(status);
-            if (statusText is null)
+            if (status != (short)EN_PurchaseRequest_Status.Approve && status != (short)EN_PurchaseRequest_Status.Reject)
             {
                 return HandleResult(Result.Failure(Error.BadRequest($"Trạng thái '{status}' không hợp lệ. Chỉ chấp nhận: 2 (Approve), 3 (Reject).", "status")));
             }
-            var result = await mediator.Send(new ApproveRejectPurchaseRequestCommand(id, statusText), cancellationToken);
+            var result = await mediator.Send(new ApproveRejectPurchaseRequestCommand(id, status), cancellationToken);
             return HandleResult(result);
         }
 
@@ -96,14 +95,13 @@ namespace WebAPI.Controllers.V1
         {
             if (status.HasValue)
             {
-                var statusText = EN_PurchaseRequest_StatusExtensions.ToDbStatus(status.Value);
-                if (statusText is null)
+                if (!Enum.IsDefined(typeof(EN_PurchaseRequest_Status), status.Value))
                 {
                     return HandleResult(Result.Failure(Error.BadRequest($"Trạng thái '{status.Value}' không hợp lệ.", "status")));
                 }
                 sieveModel.Filters = string.IsNullOrWhiteSpace(sieveModel.Filters)
-                    ? $"Status=={statusText}"
-                    : $"{sieveModel.Filters},Status=={statusText}";
+                    ? $"Status=={status.Value}"
+                    : $"{sieveModel.Filters},Status=={status.Value}";
             }
             var result = await mediator.Send(
                 new GetPurchaseRequestsQuery { SieveModel = sieveModel },

@@ -171,7 +171,7 @@ public class ImportPurchaseRequestsCommandHandler(
         {
             var pr = new PurchaseRequest
             {
-                Status = "draft",
+                Status = (short)Domain.Enums.EN_PurchaseRequest_Status.Draft,
                 Note = tempCodeNotes[group.Key],
                 PurchaseRequestItems = group.Value
             };

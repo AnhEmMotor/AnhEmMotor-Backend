@@ -39,7 +39,7 @@ public class GetPurchaseRequestDetailForChatQueryHandler(
                     new ChatPurchaseRequestDetailDto
                     {
                         PurchaseRequestId = response.Id,
-                        Status = response.Status,
+                        Status = response.Status.ToString(),
                         Note = response.Note,
                         CreatedByName = response.CreatedByName,
                         CreatedAt = response.CreatedAt,

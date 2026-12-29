@@ -94,7 +94,7 @@ namespace Application.Features.PurchaseRequests.Commands.CreatePurchaseRequest
             var currentUserId = currentUserContext.GetUserId();
             var purchaseRequest = new PurchaseRequestEntity
             {
-                Status = "draft",
+                Status = (short)Domain.Enums.EN_PurchaseRequest_Status.Draft,
                 Note = request.Note,
                 CreatedBy = currentUserId,
                 PurchaseRequestItems =
@@ -119,7 +119,7 @@ namespace Application.Features.PurchaseRequests.Commands.CreatePurchaseRequest
                     Action = "Add",
                     ChangedById = currentUserId,
                     ChangedAt = DateTimeOffset.UtcNow,
-                    NewStatusId = purchaseRequest.Status,
+                    NewStatusId = purchaseRequest.Status.ToString(),
                     NewNotes = purchaseRequest.Note
                 }
             };

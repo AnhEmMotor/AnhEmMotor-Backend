@@ -75,7 +75,7 @@ namespace Application.Features.PurchaseRequests.Mappings
                     src => src.PurchaseRequestItems != null ? src.PurchaseRequestItems.Count : 0)
                 .Map(
                     dest => dest.IsFullyImported,
-                    src => src.Status == PurchaseRequestStatus.Approve &&
+                    src => src.Status == (short)Domain.Enums.EN_PurchaseRequest_Status.Approve &&
                         src.PurchaseRequestItems.Any() &&
                         !src.PurchaseRequestItems
                             .Any(
@@ -103,11 +103,7 @@ namespace Application.Features.PurchaseRequests.Mappings
                 .Map(
                     dest => dest.ImportedQuantity,
                     src => (src.PurchaseRequest == null ||
-                            string.Compare(
-                                src.PurchaseRequest.Status,
-                                PurchaseRequestStatus.Approve,
-                                StringComparison.OrdinalIgnoreCase) !=
-                            0)
+                            src.PurchaseRequest.Status != (short)Domain.Enums.EN_PurchaseRequest_Status.Approve)
                         ? (int?)null
                         : (src.InventoryReceiptInfos != null
                             ? src.InventoryReceiptInfos
@@ -125,11 +121,7 @@ namespace Application.Features.PurchaseRequests.Mappings
                 .Map(
                     dest => dest.PendingQuantity,
                     src => (src.PurchaseRequest == null ||
-                            string.Compare(
-                                src.PurchaseRequest.Status,
-                                PurchaseRequestStatus.Approve,
-                                StringComparison.OrdinalIgnoreCase) !=
-                            0)
+                            src.PurchaseRequest.Status != (short)Domain.Enums.EN_PurchaseRequest_Status.Approve)
                         ? (int?)null
                         : (src.InventoryReceiptInfos != null
                             ? src.InventoryReceiptInfos
@@ -152,11 +144,7 @@ namespace Application.Features.PurchaseRequests.Mappings
                 .Map(
                     dest => dest.UnimportedQuantity,
                     src => (src.PurchaseRequest == null ||
-                            string.Compare(
-                                src.PurchaseRequest.Status,
-                                PurchaseRequestStatus.Approve,
-                                StringComparison.OrdinalIgnoreCase) !=
-                            0)
+                            src.PurchaseRequest.Status != (short)Domain.Enums.EN_PurchaseRequest_Status.Approve)
                         ? (int?)null
                         : (src.Quantity -
                             (src.InventoryReceiptInfos != null

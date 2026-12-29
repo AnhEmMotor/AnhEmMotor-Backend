@@ -98,7 +98,7 @@ public sealed partial class UpdateInventoryReceiptCommandHandler(
                     $"Yêu cầu mua hàng {purchaseRequestId} không tồn tại hoặc đã bị xóa.",
                     "PurchaseRequestId");
             }
-            if (!string.Equals(pr.Status, PurchaseRequestStatus.Approve, StringComparison.OrdinalIgnoreCase))
+            if (pr.Status != (short)Domain.Enums.EN_PurchaseRequest_Status.Approve)
             {
                 return Error.BadRequest(
                     $"Yêu cầu mua hàng {purchaseRequestId} chưa được phê duyệt.",

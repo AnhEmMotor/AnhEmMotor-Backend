@@ -45,7 +45,7 @@ namespace Domain.Entities
         [Column("TransactionId")]
         public string? TransactionId { get; set; }
 
-        [Column("PaymentStatus")]
+        [Column("PaymentStatus", TypeName = "nvarchar(50)")]
         public string? PaymentStatus { get; set; }
 
         [Column("PaidAmount", TypeName = "decimal(18, 2)")]

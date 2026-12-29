@@ -19,7 +19,7 @@ namespace Application.Features.PurchaseRequests.Queries.GetApprovedPurchaseReque
             {
                 return Error.NotFound($"Không tìm thấy yêu cầu mua hàng có ID {request.Id}.", "Id");
             }
-            if (string.Compare(pr.Status, PurchaseRequestStatus.Approve) != 0)
+            if (pr.Status != (short)Domain.Enums.EN_PurchaseRequest_Status.Approve)
             {
                 return Error.Validation("Yêu cầu mua hàng chưa được phê duyệt.", "Status");
             }

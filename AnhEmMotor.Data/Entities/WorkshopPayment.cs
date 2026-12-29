@@ -32,6 +32,7 @@ public class WorkshopPayment : BaseEntity
 
     public string PaymentMethod { get; set; } = string.Empty;
 
+    [System.ComponentModel.DataAnnotations.MaxLength(50)]
     public string PaymentStatus { get; set; } = string.Empty;
 
     public Guid? ReceivedById { get; set; }

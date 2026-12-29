@@ -4,6 +4,7 @@ using Application.Interfaces.Repositories.Permission;
 using Application.Interfaces.Repositories.PurchaseRequest;
 using Application.Interfaces.Services;
 using Domain.Entities;
+using Domain.Enums;
 using MediatR;
 using System;
 
@@ -24,7 +25,7 @@ namespace Application.Features.PurchaseRequests.Commands.DeletePurchaseRequest
             {
                 return Result.Failure(Error.NotFound($"Không tìm thấy yêu cầu mua hàng có ID {request.Id}.", "Id"));
             }
-            if (!string.Equals(pr.Status, "draft", StringComparison.OrdinalIgnoreCase))
+            if (pr.Status != (short)EN_PurchaseRequest_Status.Draft)
             {
                 var userId = currentUserContext.GetUserId();
                 if (!await permissionReadRepository.CheckUserPermissionsAsync(
@@ -46,8 +47,8 @@ namespace Application.Features.PurchaseRequests.Commands.DeletePurchaseRequest
                 Action = "Delete",
                 ChangedById = currentUserId,
                 ChangedAt = DateTimeOffset.UtcNow,
-                OldStatusId = pr.Status,
-                NewStatusId = "deleted",
+                    OldStatusId = pr.Status.ToString(),
+                    NewStatusId = ((short)EN_PurchaseRequest_Status.Deleted).ToString(),
                 OldNotes = pr.Note,
                 NewNotes = pr.Note
             };

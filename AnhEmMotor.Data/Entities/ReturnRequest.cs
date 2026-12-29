@@ -25,6 +25,7 @@ namespace Domain.Entities
 
         public string Type { get; set; } = string.Empty;
 
+        [System.ComponentModel.DataAnnotations.MaxLength(50)]
         public string Status { get; set; } = "pending";
 
         public string Reason { get; set; } = string.Empty;
