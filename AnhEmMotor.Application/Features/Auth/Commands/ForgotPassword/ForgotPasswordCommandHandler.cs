@@ -32,7 +32,7 @@ public class ForgotPasswordCommandHandler(
         user.PasswordResetToken = resetToken;
         user.PasswordResetTokenExpiry = DateTimeOffset.UtcNow.AddHours(1);
         await userUpdateRepository.UpdateUserAsync(user, cancellationToken).ConfigureAwait(false);
-        var frontendBase = configuration["Frontend:AdminUrl"] ?? "http://localhost:5174";
+        var frontendBase = (configuration["Frontend:AdminUrl"] ?? "http://localhost:5173").TrimEnd('/');
         var resetLink = $"{frontendBase}/auth/reset-password?email={Uri.EscapeDataString(email)}&token={Uri.EscapeDataString(resetToken)}";
         var emailBody = $@"
 <!DOCTYPE html>
