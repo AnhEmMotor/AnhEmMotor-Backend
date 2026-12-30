@@ -22,11 +22,12 @@ namespace Infrastructure.Repositories
             {
                 SieveHelper.ApplyDefaultSorting(sieveModel, defaultSortMode.Value);
             }
+            var noTrackingQuery = query.AsNoTracking();
             var totalCount = await sieveProcessor
-                .Apply(sieveModel, query, applyPagination: false)
+                .Apply(sieveModel, noTrackingQuery, applyPagination: false)
                 .CountAsync(cancellationToken)
                 .ConfigureAwait(false);
-            var pagedQuery = sieveProcessor.Apply(sieveModel, query);
+            var pagedQuery = sieveProcessor.Apply(sieveModel, noTrackingQuery);
             var entities = await pagedQuery
                 .ToListAsync(cancellationToken)
                 .ConfigureAwait(false);

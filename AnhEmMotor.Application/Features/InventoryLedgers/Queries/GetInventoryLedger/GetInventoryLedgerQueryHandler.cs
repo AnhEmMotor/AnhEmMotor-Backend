@@ -2,6 +2,7 @@ using Application.ApiContracts.InventoryLedger.Responses;
 using Application.Common.Models;
 using Application.Interfaces.Repositories.InventoryLedger;
 using MediatR;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Linq;
 
@@ -13,8 +14,7 @@ namespace Application.Features.InventoryLedgers.Queries.GetInventoryLedger
             GetInventoryLedgerQuery request,
             CancellationToken cancellationToken)
         {
-            var entries = await ledgerRepository.GetAllWithDetailsAsync(cancellationToken).ConfigureAwait(false);
-            var query = entries.AsEnumerable();
+            var query = ledgerRepository.GetQueryableWithDetails();
             if (!string.IsNullOrWhiteSpace(request.Type) &&
                 !string.Equals(request.Type, "ALL", StringComparison.OrdinalIgnoreCase))
             {
@@ -39,30 +39,30 @@ namespace Application.Features.InventoryLedgers.Queries.GetInventoryLedger
             }
             if (!string.IsNullOrWhiteSpace(request.SearchQuery))
             {
-                var search = request.SearchQuery.Trim().ToLower();
+                var pattern = $"%{request.SearchQuery.Trim()}%";
                 query = query.Where(
-                    x => (!string.IsNullOrEmpty(x.DocumentCode) && x.DocumentCode.ToLower().Contains(search)) ||
-                        (!string.IsNullOrEmpty(x.PartnerName) && x.PartnerName.ToLower().Contains(search)) ||
-                        (x.ProductVariant?.Product != null &&
-                            !string.IsNullOrEmpty(x.ProductVariant.Product.Name) &&
-                            x.ProductVariant.Product.Name.ToLower().Contains(search)) ||
+                    x => (x.DocumentCode != null && EF.Functions.Like(x.DocumentCode, pattern)) ||
+                        (x.PartnerName != null && EF.Functions.Like(x.PartnerName, pattern)) ||
                         (x.ProductVariant != null &&
-                            !string.IsNullOrEmpty(x.ProductVariant.VariantName) &&
-                            x.ProductVariant.VariantName.ToLower().Contains(search)) ||
+                            x.ProductVariant.Product != null &&
+                            EF.Functions.Like(x.ProductVariant.Product.Name, pattern)) ||
+                        (x.ProductVariant != null &&
+                            x.ProductVariant.VariantName != null &&
+                            EF.Functions.Like(x.ProductVariant.VariantName, pattern)) ||
                         (x.ProductVariantColor != null &&
-                            !string.IsNullOrEmpty(x.ProductVariantColor.ColorName) &&
-                            x.ProductVariantColor.ColorName.ToLower().Contains(search)));
+                            x.ProductVariantColor.ColorName != null &&
+                            EF.Functions.Like(x.ProductVariantColor.ColorName, pattern)));
             }
-            var response = query.Select(
+            var response = await query.Select(
                 x => new InventoryLedgerResponse
                 {
                     Id = x.Id,
                     Date = x.TransactionDate,
                     VoucherCode = x.DocumentCode,
                     Type = x.ImportQty > 0 ? "IMPORT" : (x.ExportQty > 0 ? "EXPORT" : "ADJUST"),
-                    ProductName = x.ProductVariant?.Product?.Name ?? string.Empty,
-                    VariantName = x.ProductVariant?.VariantName ?? string.Empty,
-                    ColorName = x.ProductVariantColor?.ColorName,
+                    ProductName = x.ProductVariant != null && x.ProductVariant.Product != null ? x.ProductVariant.Product.Name ?? string.Empty : string.Empty,
+                    VariantName = x.ProductVariant != null ? x.ProductVariant.VariantName ?? string.Empty : string.Empty,
+                    ColorName = x.ProductVariantColor != null ? x.ProductVariantColor.ColorName : null,
                     Partner = x.PartnerName,
                     ImportQty = x.ImportQty,
                     ExportQty = x.ExportQty,
@@ -70,7 +70,8 @@ namespace Application.Features.InventoryLedgers.Queries.GetInventoryLedger
                     TotalAmount = x.TotalAmount,
                     Balance = x.StockAfter
                 })
-                .ToList();
+                .ToListAsync(cancellationToken)
+                .ConfigureAwait(false);
             return Result<List<InventoryLedgerResponse>>.Success(response);
         }
     }

@@ -32,7 +32,7 @@ public class BrandReadRepository(
         DataFetchMode mode = DataFetchMode.ActiveOnly,
         CancellationToken cancellationToken = default)
     {
-        var query = GetQueryable(mode);
+        var query = GetQueryable(mode).AsNoTracking();
         var filteredQuery = sieveProcessor.Apply(sieveModel, query, applyPagination: false);
         return filteredQuery.ToListAsync(cancellationToken);
     }
@@ -42,6 +42,7 @@ public class BrandReadRepository(
         DataFetchMode mode = DataFetchMode.ActiveOnly)
     {
         return context.GetQuery<BrandEntity>(mode)
+            .AsNoTracking()
             .ToListAsync(cancellationToken)
             .ContinueWith<IEnumerable<BrandEntity>>(t => t.Result, cancellationToken);
     }

@@ -133,7 +133,8 @@ namespace Infrastructure.SqlServerMigrations
 
                     b.Property<string>("Status")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<bool>("TwoFactorEnabled")
                         .HasColumnType("bit");
@@ -1218,6 +1219,8 @@ namespace Infrastructure.SqlServerMigrations
 
                     b.HasIndex("ContactId");
 
+                    b.HasIndex("DeletedAt", "CreatedAt");
+
                     b.ToTable("CustomerFeedback");
                 });
 
@@ -1461,7 +1464,9 @@ namespace Infrastructure.SqlServerMigrations
 
                     b.HasIndex("ProductVariantColorId");
 
-                    b.HasIndex("ProductVariantId");
+                    b.HasIndex("TransactionDate", "Id");
+
+                    b.HasIndex("ProductVariantId", "ProductVariantColorId", "Id");
 
                     b.ToTable("InventoryLedger");
                 });
@@ -1921,7 +1926,8 @@ namespace Infrastructure.SqlServerMigrations
 
                     b.Property<string>("Status")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<decimal>("TotalAmount")
                         .HasPrecision(18, 2)
@@ -2657,6 +2663,8 @@ namespace Infrastructure.SqlServerMigrations
 
                     b.HasIndex("VehicleId");
 
+                    b.HasIndex("DeletedAt", "CreatedAt", "TotalCost");
+
                     b.ToTable("MaintenanceHistory");
                 });
 
@@ -3353,7 +3361,7 @@ namespace Infrastructure.SqlServerMigrations
                         .HasColumnName("PaymentMethod");
 
                     b.Property<string>("PaymentStatus")
-                        .HasColumnType("nvarchar(max)")
+                        .HasColumnType("nvarchar(50)")
                         .HasColumnName("PaymentStatus");
 
                     b.Property<string>("PaymentUrl")
@@ -3402,6 +3410,8 @@ namespace Infrastructure.SqlServerMigrations
                     b.HasIndex("LeadId");
 
                     b.HasIndex("StatusId");
+
+                    b.HasIndex("DeletedAt", "CreatedAt");
 
                     b.ToTable("Output");
                 });
@@ -4147,9 +4157,10 @@ namespace Infrastructure.SqlServerMigrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ProductId");
-
                     b.HasIndex("TechnologyId");
+
+                    b.HasIndex("ProductId", "TechnologyId")
+                        .IsUnique();
 
                     b.ToTable("ProductTechnology");
                 });
@@ -4258,6 +4269,10 @@ namespace Infrastructure.SqlServerMigrations
                     b.HasKey("Id");
 
                     b.HasIndex("ProductId");
+
+                    b.HasIndex("SKU");
+
+                    b.HasIndex("UrlSlug");
 
                     b.ToTable("ProductVariant");
                 });
@@ -4657,9 +4672,8 @@ namespace Infrastructure.SqlServerMigrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("SentBy");
 
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasColumnType("varchar(30)")
+                    b.Property<short>("Status")
+                        .HasColumnType("smallint")
                         .HasColumnName("Status");
 
                     b.Property<DateTimeOffset?>("UpdatedAt")
@@ -4913,7 +4927,8 @@ namespace Infrastructure.SqlServerMigrations
 
                     b.Property<string>("Status")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<string>("Type")
                         .IsRequired()
@@ -5079,7 +5094,8 @@ namespace Infrastructure.SqlServerMigrations
 
                     b.Property<string>("Status")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("datetimeoffset");
@@ -5252,6 +5268,10 @@ namespace Infrastructure.SqlServerMigrations
                     b.HasIndex("TechnicianId");
 
                     b.HasIndex("VehicleId");
+
+                    b.HasIndex("DeletedAt", "Status", "CreatedAt");
+
+                    b.HasIndex("DeletedAt", "Status", "ScheduledDate");
 
                     b.ToTable("ServiceBooking");
                 });
@@ -6019,7 +6039,8 @@ namespace Infrastructure.SqlServerMigrations
 
                     b.Property<string>("Status")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<string>("Subject")
                         .IsRequired()
@@ -6290,6 +6311,8 @@ namespace Infrastructure.SqlServerMigrations
 
                     b.HasIndex("LeadId");
 
+                    b.HasIndex("LicensePlate");
+
                     b.HasIndex("OutputInfoId");
 
                     b.HasIndex("ProductId");
@@ -6299,6 +6322,10 @@ namespace Infrastructure.SqlServerMigrations
                     b.HasIndex("ProductVariantId");
 
                     b.HasIndex("UserId");
+
+                    b.HasIndex("VinNumber");
+
+                    b.HasIndex("DeletedAt", "PurchaseDate");
 
                     b.ToTable("Vehicle");
                 });
@@ -6544,6 +6571,10 @@ namespace Infrastructure.SqlServerMigrations
 
                     b.HasIndex("VehicleId");
 
+                    b.HasIndex("DeletedAt", "CreatedAt");
+
+                    b.HasIndex("DeletedAt", "Status");
+
                     b.ToTable("WarrantyClaim");
                 });
 
@@ -6727,7 +6758,8 @@ namespace Infrastructure.SqlServerMigrations
 
                     b.Property<string>("PaymentStatus")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<Guid?>("ReceivedById")
                         .HasColumnType("uniqueidentifier");
@@ -6757,6 +6789,8 @@ namespace Infrastructure.SqlServerMigrations
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("DeletedAt", "CreatedAt");
 
                     b.ToTable("WorkshopPayment");
                 });

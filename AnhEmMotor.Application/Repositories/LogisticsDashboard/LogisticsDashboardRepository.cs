@@ -24,32 +24,13 @@ public class LogisticsDashboardRepository : ILogisticsDashboardRepository
     {
         var response = new LogisticsDashboardResponse();
         var shipmentQuery = _context.Shipments.AsNoTracking();
-        var workload = await shipmentQuery
+        var pendingStats = await shipmentQuery
             .Where(s => s.Status == ParcelDeliveryStatus.Shipping && s.DeliveredAt == null)
-            .CountAsync(cancellationToken);
-        var pendingCod = await shipmentQuery
-            .Where(s => s.Status == ParcelDeliveryStatus.Shipping && s.DeliveredAt == null)
-            .SumAsync(s => s.CodAmount, cancellationToken);
-        var completedShipments = await shipmentQuery
-            .Where(
-                s => (s.Status == ParcelDeliveryStatus.Completed ||
-                        (s.Status == ParcelDeliveryStatus.Shipping && s.DeliveredAt != null)) &&
-                    s.CreatedAt >= fromDate)
-            .CountAsync(cancellationToken);
-        var returnedShipments = await shipmentQuery
-            .Where(s => s.Status == ParcelDeliveryStatus.Returned && s.CreatedAt >= fromDate)
-            .CountAsync(cancellationToken);
-        var totalFinished = completedShipments + returnedShipments;
-        double otif = totalFinished > 0 ? (double)completedShipments / totalFinished : 0.0;
-        double returnRate = totalFinished > 0 ? (double)returnedShipments / totalFinished : 0.0;
-        response.Summary = new LogisticsDashboardSummaryResponse
-        {
-            FulfillmentWorkload = workload,
-            FulfillmentWorkloadIsOverload = workload > 50,
-            PendingUnreconciledCod = pendingCod,
-            OtifRate = otif,
-            ReturnsClaimsRate = returnRate
-        };
+            .GroupBy(_ => 1)
+            .Select(g => new { Workload = g.Count(), PendingCod = g.Sum(s => s.CodAmount) })
+            .FirstOrDefaultAsync(cancellationToken);
+        var workload = pendingStats?.Workload ?? 0;
+        var pendingCod = pendingStats?.PendingCod ?? 0m;
         var allShipments = await shipmentQuery
             .Where(s => s.CreatedAt >= fromDate)
             .Select(s => new
@@ -64,6 +45,21 @@ public class LogisticsDashboardRepository : ILogisticsDashboardRepository
                 s.DeliveredAt
             })
             .ToListAsync(cancellationToken);
+        var completedShipments = allShipments.Count(
+            s => s.Status == ParcelDeliveryStatus.Completed ||
+                (s.Status == ParcelDeliveryStatus.Shipping && s.DeliveredAt != null));
+        var returnedShipments = allShipments.Count(s => s.Status == ParcelDeliveryStatus.Returned);
+        var totalFinished = completedShipments + returnedShipments;
+        double otif = totalFinished > 0 ? (double)completedShipments / totalFinished : 0.0;
+        double returnRate = totalFinished > 0 ? (double)returnedShipments / totalFinished : 0.0;
+        response.Summary = new LogisticsDashboardSummaryResponse
+        {
+            FulfillmentWorkload = workload,
+            FulfillmentWorkloadIsOverload = workload > 50,
+            PendingUnreconciledCod = pendingCod,
+            OtifRate = otif,
+            ReturnsClaimsRate = returnRate
+        };
         response.FulfillmentFunnel["total"] = allShipments.Count;
         response.FulfillmentFunnel["shipping"] = allShipments.Count(s => s.Status == ParcelDeliveryStatus.Shipping);
         response.FulfillmentFunnel["completed"] = allShipments.Count(s => s.Status == ParcelDeliveryStatus.Completed);

@@ -132,7 +132,8 @@ namespace Infrastructure.PostgreSqlMigrations
 
                     b.Property<string>("Status")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
 
                     b.Property<bool>("TwoFactorEnabled")
                         .HasColumnType("boolean");
@@ -1216,6 +1217,8 @@ namespace Infrastructure.PostgreSqlMigrations
 
                     b.HasIndex("ContactId");
 
+                    b.HasIndex("DeletedAt", "CreatedAt");
+
                     b.ToTable("CustomerFeedback");
                 });
 
@@ -1459,7 +1462,9 @@ namespace Infrastructure.PostgreSqlMigrations
 
                     b.HasIndex("ProductVariantColorId");
 
-                    b.HasIndex("ProductVariantId");
+                    b.HasIndex("TransactionDate", "Id");
+
+                    b.HasIndex("ProductVariantId", "ProductVariantColorId", "Id");
 
                     b.ToTable("InventoryLedger");
                 });
@@ -1918,7 +1923,8 @@ namespace Infrastructure.PostgreSqlMigrations
 
                     b.Property<string>("Status")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
 
                     b.Property<decimal>("TotalAmount")
                         .HasPrecision(18, 2)
@@ -2653,6 +2659,8 @@ namespace Infrastructure.PostgreSqlMigrations
                     b.HasIndex("TechnicianId");
 
                     b.HasIndex("VehicleId");
+
+                    b.HasIndex("DeletedAt", "CreatedAt", "TotalCost");
 
                     b.ToTable("MaintenanceHistory");
                 });
@@ -3400,6 +3408,8 @@ namespace Infrastructure.PostgreSqlMigrations
 
                     b.HasIndex("StatusId");
 
+                    b.HasIndex("DeletedAt", "CreatedAt");
+
                     b.ToTable("Output");
                 });
 
@@ -4142,9 +4152,10 @@ namespace Infrastructure.PostgreSqlMigrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ProductId");
-
                     b.HasIndex("TechnologyId");
+
+                    b.HasIndex("ProductId", "TechnologyId")
+                        .IsUnique();
 
                     b.ToTable("ProductTechnology");
                 });
@@ -4253,6 +4264,10 @@ namespace Infrastructure.PostgreSqlMigrations
                     b.HasKey("Id");
 
                     b.HasIndex("ProductId");
+
+                    b.HasIndex("SKU");
+
+                    b.HasIndex("UrlSlug");
 
                     b.ToTable("ProductVariant");
                 });
@@ -4652,9 +4667,8 @@ namespace Infrastructure.PostgreSqlMigrations
                         .HasColumnType("uuid")
                         .HasColumnName("SentBy");
 
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasColumnType("varchar(30)")
+                    b.Property<short>("Status")
+                        .HasColumnType("smallint")
                         .HasColumnName("Status");
 
                     b.Property<DateTimeOffset?>("UpdatedAt")
@@ -4908,7 +4922,8 @@ namespace Infrastructure.PostgreSqlMigrations
 
                     b.Property<string>("Status")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
 
                     b.Property<string>("Type")
                         .IsRequired()
@@ -5074,7 +5089,8 @@ namespace Infrastructure.PostgreSqlMigrations
 
                     b.Property<string>("Status")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
 
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -5247,6 +5263,10 @@ namespace Infrastructure.PostgreSqlMigrations
                     b.HasIndex("TechnicianId");
 
                     b.HasIndex("VehicleId");
+
+                    b.HasIndex("DeletedAt", "Status", "CreatedAt");
+
+                    b.HasIndex("DeletedAt", "Status", "ScheduledDate");
 
                     b.ToTable("ServiceBooking");
                 });
@@ -5443,9 +5463,12 @@ namespace Infrastructure.PostgreSqlMigrations
                         .HasColumnType("text")
                         .HasColumnName("Phone");
 
-                    b.Property<string>("StatusId")
-                        .HasColumnType("text")
-                        .HasColumnName("StatusId");
+                    b.Property<short>("Status")
+                        .HasColumnType("smallint")
+                        .HasColumnName("Status");
+
+                    b.Property<string>("SupplierStatusKey")
+                        .HasColumnType("text");
 
                     b.Property<string>("TaxIdentificationNumber")
                         .HasColumnType("varchar(20)")
@@ -5458,7 +5481,7 @@ namespace Infrastructure.PostgreSqlMigrations
 
                     b.HasIndex("PartnerTypeId");
 
-                    b.HasIndex("StatusId");
+                    b.HasIndex("SupplierStatusKey");
 
                     b.ToTable("Supplier");
                 });
@@ -6011,7 +6034,8 @@ namespace Infrastructure.PostgreSqlMigrations
 
                     b.Property<string>("Status")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
 
                     b.Property<string>("Subject")
                         .IsRequired()
@@ -6282,6 +6306,8 @@ namespace Infrastructure.PostgreSqlMigrations
 
                     b.HasIndex("LeadId");
 
+                    b.HasIndex("LicensePlate");
+
                     b.HasIndex("OutputInfoId");
 
                     b.HasIndex("ProductId");
@@ -6291,6 +6317,10 @@ namespace Infrastructure.PostgreSqlMigrations
                     b.HasIndex("ProductVariantId");
 
                     b.HasIndex("UserId");
+
+                    b.HasIndex("VinNumber");
+
+                    b.HasIndex("DeletedAt", "PurchaseDate");
 
                     b.ToTable("Vehicle");
                 });
@@ -6536,6 +6566,10 @@ namespace Infrastructure.PostgreSqlMigrations
 
                     b.HasIndex("VehicleId");
 
+                    b.HasIndex("DeletedAt", "CreatedAt");
+
+                    b.HasIndex("DeletedAt", "Status");
+
                     b.ToTable("WarrantyClaim");
                 });
 
@@ -6719,7 +6753,8 @@ namespace Infrastructure.PostgreSqlMigrations
 
                     b.Property<string>("PaymentStatus")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
 
                     b.Property<Guid?>("ReceivedById")
                         .HasColumnType("uuid");
@@ -6749,6 +6784,8 @@ namespace Infrastructure.PostgreSqlMigrations
                         .HasColumnType("text");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("DeletedAt", "CreatedAt");
 
                     b.ToTable("WorkshopPayment");
                 });
@@ -7985,13 +8022,11 @@ namespace Infrastructure.PostgreSqlMigrations
                         .WithMany("Suppliers")
                         .HasForeignKey("PartnerTypeId");
 
-                    b.HasOne("Domain.Entities.SupplierStatus", "SupplierStatus")
+                    b.HasOne("Domain.Entities.SupplierStatus", null)
                         .WithMany("Suppliers")
-                        .HasForeignKey("StatusId");
+                        .HasForeignKey("SupplierStatusKey");
 
                     b.Navigation("PartnerType");
-
-                    b.Navigation("SupplierStatus");
                 });
 
             modelBuilder.Entity("Domain.Entities.SupplierContact", b =>

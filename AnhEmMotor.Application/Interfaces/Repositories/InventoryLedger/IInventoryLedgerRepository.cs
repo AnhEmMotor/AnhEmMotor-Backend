@@ -11,6 +11,8 @@ namespace Application.Interfaces.Repositories.InventoryLedger
             CancellationToken cancellationToken);
 
         public Task<List<Domain.Entities.InventoryLedger>> GetAllWithDetailsAsync(CancellationToken cancellationToken);
+
+        public IQueryable<Domain.Entities.InventoryLedger> GetQueryableWithDetails();
     }
 }
 

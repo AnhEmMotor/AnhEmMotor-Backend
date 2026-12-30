@@ -47,7 +47,7 @@ public class VehicleReadRepository(ApplicationDBContext context, ISievePaginator
         string? search,
         CancellationToken cancellationToken = default)
     {
-        var query = GetQueryable(DataFetchMode.ActiveOnly).Include(v => v.Lead).AsQueryable();
+        var query = GetQueryable(DataFetchMode.ActiveOnly).AsNoTracking().Include(v => v.Lead).AsQueryable();
         if (!string.IsNullOrWhiteSpace(search))
         {
             query = query.Where(

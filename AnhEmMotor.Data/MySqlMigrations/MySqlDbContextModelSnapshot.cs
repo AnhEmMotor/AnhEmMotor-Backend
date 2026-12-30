@@ -132,7 +132,8 @@ namespace Infrastructure.MySqlMigrations
 
                     b.Property<string>("Status")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
 
                     b.Property<bool>("TwoFactorEnabled")
                         .HasColumnType("tinyint(1)");
@@ -1216,6 +1217,8 @@ namespace Infrastructure.MySqlMigrations
 
                     b.HasIndex("ContactId");
 
+                    b.HasIndex("DeletedAt", "CreatedAt");
+
                     b.ToTable("CustomerFeedback");
                 });
 
@@ -1459,7 +1462,9 @@ namespace Infrastructure.MySqlMigrations
 
                     b.HasIndex("ProductVariantColorId");
 
-                    b.HasIndex("ProductVariantId");
+                    b.HasIndex("TransactionDate", "Id");
+
+                    b.HasIndex("ProductVariantId", "ProductVariantColorId", "Id");
 
                     b.ToTable("InventoryLedger");
                 });
@@ -1918,7 +1923,8 @@ namespace Infrastructure.MySqlMigrations
 
                     b.Property<string>("Status")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
 
                     b.Property<decimal>("TotalAmount")
                         .HasPrecision(18, 2)
@@ -2653,6 +2659,8 @@ namespace Infrastructure.MySqlMigrations
                     b.HasIndex("TechnicianId");
 
                     b.HasIndex("VehicleId");
+
+                    b.HasIndex("DeletedAt", "CreatedAt", "TotalCost");
 
                     b.ToTable("MaintenanceHistory");
                 });
@@ -3400,6 +3408,8 @@ namespace Infrastructure.MySqlMigrations
 
                     b.HasIndex("StatusId");
 
+                    b.HasIndex("DeletedAt", "CreatedAt");
+
                     b.ToTable("Output");
                 });
 
@@ -4144,9 +4154,10 @@ namespace Infrastructure.MySqlMigrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ProductId");
-
                     b.HasIndex("TechnologyId");
+
+                    b.HasIndex("ProductId", "TechnologyId")
+                        .IsUnique();
 
                     b.ToTable("ProductTechnology");
                 });
@@ -4218,7 +4229,7 @@ namespace Infrastructure.MySqlMigrations
                         .HasColumnName("RearSuspension");
 
                     b.Property<string>("SKU")
-                        .HasColumnType("longtext")
+                        .HasColumnType("varchar(255)")
                         .HasColumnName("SKU");
 
                     b.Property<decimal?>("SeatHeight")
@@ -4233,7 +4244,7 @@ namespace Infrastructure.MySqlMigrations
                         .HasColumnType("bigint");
 
                     b.Property<string>("UrlSlug")
-                        .HasColumnType("longtext")
+                        .HasColumnType("varchar(255)")
                         .HasColumnName("UrlSlug");
 
                     b.Property<string>("VariantName")
@@ -4255,6 +4266,10 @@ namespace Infrastructure.MySqlMigrations
                     b.HasKey("Id");
 
                     b.HasIndex("ProductId");
+
+                    b.HasIndex("SKU");
+
+                    b.HasIndex("UrlSlug");
 
                     b.ToTable("ProductVariant");
                 });
@@ -4654,9 +4669,8 @@ namespace Infrastructure.MySqlMigrations
                         .HasColumnType("char(36)")
                         .HasColumnName("SentBy");
 
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasColumnType("varchar(30)")
+                    b.Property<short>("Status")
+                        .HasColumnType("smallint")
                         .HasColumnName("Status");
 
                     b.Property<long?>("UpdatedAt")
@@ -4910,7 +4924,8 @@ namespace Infrastructure.MySqlMigrations
 
                     b.Property<string>("Status")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
 
                     b.Property<string>("Type")
                         .IsRequired()
@@ -5076,7 +5091,8 @@ namespace Infrastructure.MySqlMigrations
 
                     b.Property<string>("Status")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
 
                     b.Property<long?>("UpdatedAt")
                         .HasColumnType("bigint");
@@ -5218,7 +5234,7 @@ namespace Infrastructure.MySqlMigrations
 
                     b.Property<string>("Status")
                         .IsRequired()
-                        .HasColumnType("longtext")
+                        .HasColumnType("varchar(255)")
                         .HasColumnName("Status");
 
                     b.Property<int?>("TechnicianId")
@@ -5249,6 +5265,10 @@ namespace Infrastructure.MySqlMigrations
                     b.HasIndex("TechnicianId");
 
                     b.HasIndex("VehicleId");
+
+                    b.HasIndex("DeletedAt", "Status", "CreatedAt");
+
+                    b.HasIndex("DeletedAt", "Status", "ScheduledDate");
 
                     b.ToTable("ServiceBooking");
                 });
@@ -5445,9 +5465,12 @@ namespace Infrastructure.MySqlMigrations
                         .HasColumnType("longtext")
                         .HasColumnName("Phone");
 
-                    b.Property<string>("StatusId")
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("StatusId");
+                    b.Property<short>("Status")
+                        .HasColumnType("smallint")
+                        .HasColumnName("Status");
+
+                    b.Property<string>("SupplierStatusKey")
+                        .HasColumnType("varchar(255)");
 
                     b.Property<string>("TaxIdentificationNumber")
                         .HasColumnType("varchar(20)")
@@ -5460,7 +5483,7 @@ namespace Infrastructure.MySqlMigrations
 
                     b.HasIndex("PartnerTypeId");
 
-                    b.HasIndex("StatusId");
+                    b.HasIndex("SupplierStatusKey");
 
                     b.ToTable("Supplier");
                 });
@@ -6013,7 +6036,8 @@ namespace Infrastructure.MySqlMigrations
 
                     b.Property<string>("Status")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
 
                     b.Property<string>("Subject")
                         .IsRequired()
@@ -6230,7 +6254,7 @@ namespace Infrastructure.MySqlMigrations
 
                     b.Property<string>("LicensePlate")
                         .IsRequired()
-                        .HasColumnType("longtext")
+                        .HasColumnType("varchar(255)")
                         .HasColumnName("LicensePlate");
 
                     b.Property<DateTime?>("NextMaintenanceDate")
@@ -6275,7 +6299,7 @@ namespace Infrastructure.MySqlMigrations
 
                     b.Property<string>("VinNumber")
                         .IsRequired()
-                        .HasColumnType("longtext")
+                        .HasColumnType("varchar(255)")
                         .HasColumnName("VinNumber");
 
                     b.HasKey("Id");
@@ -6283,6 +6307,8 @@ namespace Infrastructure.MySqlMigrations
                     b.HasIndex("InventoryReceiptInfoId");
 
                     b.HasIndex("LeadId");
+
+                    b.HasIndex("LicensePlate");
 
                     b.HasIndex("OutputInfoId");
 
@@ -6293,6 +6319,10 @@ namespace Infrastructure.MySqlMigrations
                     b.HasIndex("ProductVariantId");
 
                     b.HasIndex("UserId");
+
+                    b.HasIndex("VinNumber");
+
+                    b.HasIndex("DeletedAt", "PurchaseDate");
 
                     b.ToTable("Vehicle");
                 });
@@ -6538,6 +6568,10 @@ namespace Infrastructure.MySqlMigrations
 
                     b.HasIndex("VehicleId");
 
+                    b.HasIndex("DeletedAt", "CreatedAt");
+
+                    b.HasIndex("DeletedAt", "Status");
+
                     b.ToTable("WarrantyClaim");
                 });
 
@@ -6721,7 +6755,8 @@ namespace Infrastructure.MySqlMigrations
 
                     b.Property<string>("PaymentStatus")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
 
                     b.Property<Guid?>("ReceivedById")
                         .HasColumnType("char(36)");
@@ -6751,6 +6786,8 @@ namespace Infrastructure.MySqlMigrations
                         .HasColumnType("longtext");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("DeletedAt", "CreatedAt");
 
                     b.ToTable("WorkshopPayment");
                 });
@@ -7987,13 +8024,11 @@ namespace Infrastructure.MySqlMigrations
                         .WithMany("Suppliers")
                         .HasForeignKey("PartnerTypeId");
 
-                    b.HasOne("Domain.Entities.SupplierStatus", "SupplierStatus")
+                    b.HasOne("Domain.Entities.SupplierStatus", null)
                         .WithMany("Suppliers")
-                        .HasForeignKey("StatusId");
+                        .HasForeignKey("SupplierStatusKey");
 
                     b.Navigation("PartnerType");
-
-                    b.Navigation("SupplierStatus");
                 });
 
             modelBuilder.Entity("Domain.Entities.SupplierContact", b =>

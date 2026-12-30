@@ -36,25 +36,43 @@ public class StatisticalReadRepository(ApplicationDBContext context) : IStatisti
         {
             toDate = toDate.ToUniversalTime();
         }
-        var repairOrders = await context.MaintenanceHistory
-            .Where(m => m.CreatedAt >= fromDate && m.CreatedAt <= toDate)
+        var completedOrdersByTech = await context.MaintenanceHistory
+            .AsNoTracking()
+            .Where(m => m.CreatedAt >= fromDate && m.CreatedAt <= toDate && m.TotalCost > 0 && m.TechnicianId.HasValue)
+            .GroupBy(m => m.TechnicianId!.Value)
+            .Select(g => new
+            {
+                TechnicianId = g.Key,
+                CompletedTickets = g.Count(),
+                TotalRevenue = g.Sum(x => x.TotalCost)
+            })
             .ToListAsync(cancellationToken);
-        var completedOrders = repairOrders.Where(r => r.TotalCost > 0).ToList();
+
+        var pendingStatusStr = Domain.Enums.BookingServiceStatus.Pending.ToString();
+        var confirmedStatusStr = Domain.Enums.BookingServiceStatus.Confirmed.ToString();
+        var inProgressStatusStr = Domain.Enums.BookingServiceStatus.InProgress.ToString();
+        var completedStatusStr = Domain.Enums.BookingServiceStatus.Completed.ToString();
+        var cancelledStatusStr = Domain.Enums.BookingServiceStatus.Cancelled.ToString();
+        var noShowStatusStr = Domain.Enums.BookingServiceStatus.NoShow.ToString();
 
         var serviceBookings = await context.ServiceBookings
+            .AsNoTracking()
             .Where(b => b.CreatedAt >= fromDate && b.CreatedAt <= toDate)
+            .Select(b => new
+            {
+                b.Status,
+                b.CreatedAt,
+                b.UpdatedAt,
+                b.CompletedDate
+            })
             .ToListAsync(cancellationToken);
-            
-        var activeBookings = await context.ServiceBookings
-            .Where(b => b.Status == Domain.Enums.BookingServiceStatus.InProgress.ToString() || 
-                        b.Status == Domain.Enums.BookingServiceStatus.Pending.ToString() || 
-                        b.Status == Domain.Enums.BookingServiceStatus.Confirmed.ToString())
-            .ToListAsync(cancellationToken);
-            
-        var inProgressCount = activeBookings.Count(b => b.Status == Domain.Enums.BookingServiceStatus.InProgress.ToString());
+
+        var inProgressCount = await context.ServiceBookings
+            .AsNoTracking()
+            .CountAsync(b => b.Status == inProgressStatusStr, cancellationToken);
 
         double avgHours = 0;
-        var completedBookings = serviceBookings.Where(b => b.Status == Domain.Enums.BookingServiceStatus.Completed.ToString()).ToList();
+        var completedBookings = serviceBookings.Where(b => b.Status == completedStatusStr).ToList();
         if (completedBookings.Any())
         {
             avgHours = completedBookings.Average(
@@ -62,151 +80,187 @@ public class StatisticalReadRepository(ApplicationDBContext context) : IStatisti
                     ? (r.CompletedDate.Value - r.CreatedAt.Value).TotalHours
                     : (r.UpdatedAt.HasValue && r.CreatedAt.HasValue ? (r.UpdatedAt.Value - r.CreatedAt.Value).TotalHours : 2.5));
         }
-        var workshopPayments = await context.WorkshopPayments
+
+        var paymentMethodGroups = await context.WorkshopPayments
+            .AsNoTracking()
             .Where(p => p.CreatedAt >= fromDate && p.CreatedAt <= toDate)
+            .GroupBy(p => string.IsNullOrEmpty(p.PaymentMethod) ? "Khac" : p.PaymentMethod)
+            .Select(g => new RevenueSourceDto { Source = g.Key, Amount = g.Sum(p => p.TotalAmount) })
             .ToListAsync(cancellationToken);
-        var workshopRevenue = workshopPayments.Sum(p => p.TotalAmount);
-        var retailOrders = await context.OutputInfos
-            .Join(context.OutputOrders, oi => oi.OutputId, o => o.Id, (oi, o) => new { oi, o })
+        var workshopRevenue = paymentMethodGroups.Sum(p => p.Amount);
+
+        var retailRevenue = await context.OutputInfos
+            .AsNoTracking()
+            .Join(context.OutputOrders.AsNoTracking(), oi => oi.OutputId, o => o.Id, (oi, o) => new { oi, o })
             .Where(
                 x => x.o.CreatedAt >= fromDate &&
                     x.o.CreatedAt <= toDate &&
                     (x.o.StatusId == OrderStatus.Completed || x.o.StatusId == OrderStatus.Delivering))
-            .ToListAsync(cancellationToken);
-        var retailRevenue = retailOrders.Sum(x => (x.oi.Price ?? 0) * (x.oi.Count ?? 0));
-        var empIds = completedOrders.Where(r => r.TechnicianId.HasValue)
-            .Select(r => r.TechnicianId!.Value)
-            .Distinct()
-            .ToList();
-        var employees = await context.EmployeeProfiles
-            .Include(e => e.User)
-            .Where(e => empIds.Contains(e.Id))
-            .ToListAsync(cancellationToken);
-        var techRankings = new List<TechnicianRankingDto>();
-        foreach (var empId in empIds)
-        {
-            var empOrders = completedOrders.Where(r => r.TechnicianId == empId).ToList();
-            var emp = employees.FirstOrDefault(e => e.Id == empId);
-            techRankings.Add(
-                new TechnicianRankingDto
+            .SumAsync(x => (decimal?)((x.oi.Price ?? 0) * (x.oi.Count ?? 0)), cancellationToken) ?? 0m;
+
+        var empIds = completedOrdersByTech.Select(r => r.TechnicianId).ToList();
+        var employees = empIds.Count > 0
+            ? await context.EmployeeProfiles
+                .AsNoTracking()
+                .Where(e => empIds.Contains(e.Id))
+                .Select(e => new { e.Id, FullName = e.User != null ? e.User.FullName : null })
+                .ToDictionaryAsync(e => e.Id, e => e.FullName, cancellationToken)
+            : new Dictionary<int, string?>();
+
+        var techRankings = completedOrdersByTech
+            .Select(
+                x => new TechnicianRankingDto
                 {
-                    TechnicianName = emp?.User?.FullName ?? "Không rõ",
-                    CompletedTickets = empOrders.Count,
-                    TotalRevenue = empOrders.Sum(o => o.TotalCost),
+                    TechnicianName = employees.TryGetValue(x.TechnicianId, out var fullName) && !string.IsNullOrEmpty(fullName)
+                        ? fullName
+                        : "Không rõ",
+                    CompletedTickets = x.CompletedTickets,
+                    TotalRevenue = x.TotalRevenue,
                     ComplaintRate = 0
-                });
-        }
-        techRankings = techRankings.OrderByDescending(t => t.CompletedTickets).ToList();
+                })
+            .OrderByDescending(t => t.CompletedTickets)
+            .ToList();
+
         var warrantyCount = await context.WarrantyClaims
+            .AsNoTracking()
             .Where(w => w.CreatedAt >= fromDate && w.CreatedAt <= toDate)
             .CountAsync(cancellationToken);
         var complaintsCount = await context.CustomerFeedbacks
+            .AsNoTracking()
             .Where(c => c.CreatedAt >= fromDate && c.CreatedAt <= toDate && c.FeedbackArea == "Workshop")
             .CountAsync(cancellationToken);
+
         var last6Months = Enumerable.Range(0, 6).Select(i => DateTimeOffset.UtcNow.AddMonths(-i)).Reverse().ToList();
+        var trendStart = new DateTimeOffset(last6Months[0].Year, last6Months[0].Month, 1, 0, 0, 0, TimeSpan.Zero);
+        var trendEnd = new DateTimeOffset(last6Months[^1].Year, last6Months[^1].Month, 1, 0, 0, 0, TimeSpan.Zero)
+            .AddMonths(1)
+            .AddTicks(-1);
+
+        var monthlyWorkshop = await context.WorkshopPayments
+            .AsNoTracking()
+            .Where(p => p.CreatedAt >= trendStart && p.CreatedAt <= trendEnd)
+            .GroupBy(p => new { p.CreatedAt!.Value.Year, p.CreatedAt!.Value.Month })
+            .Select(g => new { g.Key.Year, g.Key.Month, Total = g.Sum(p => p.TotalAmount) })
+            .ToDictionaryAsync(x => (x.Year, x.Month), x => x.Total, cancellationToken);
+
+        var monthlyRetail = await context.OutputInfos
+            .AsNoTracking()
+            .Join(context.OutputOrders.AsNoTracking(), oi => oi.OutputId, o => o.Id, (oi, o) => new { oi, o })
+            .Where(
+                x => x.o.CreatedAt >= trendStart &&
+                    x.o.CreatedAt <= trendEnd &&
+                    (x.o.StatusId == OrderStatus.Completed || x.o.StatusId == OrderStatus.Delivering))
+            .GroupBy(x => new { x.o.CreatedAt!.Value.Year, x.o.CreatedAt!.Value.Month })
+            .Select(g => new { g.Key.Year, g.Key.Month, Total = g.Sum(x => (x.oi.Price ?? 0) * (x.oi.Count ?? 0)) })
+            .ToDictionaryAsync(x => (x.Year, x.Month), x => x.Total, cancellationToken);
+
         var revenueTrend = new RevenueTrendDto();
         foreach (var month in last6Months)
         {
             revenueTrend.Labels.Add(month.ToString("MM/yyyy"));
-            var monthStart = new DateTimeOffset(month.Year, month.Month, 1, 0, 0, 0, TimeSpan.Zero);
-            var monthEnd = monthStart.AddMonths(1).AddTicks(-1);
-            var monthWorkshop = await context.WorkshopPayments
-                .Where(p => p.CreatedAt >= monthStart && p.CreatedAt <= monthEnd)
-                .SumAsync(p => p.TotalAmount, cancellationToken);
-            revenueTrend.ServiceRevenue.Add(monthWorkshop);
-            var monthRetail = await context.OutputInfos
-                .Join(context.OutputOrders, oi => oi.OutputId, o => o.Id, (oi, o) => new { oi, o })
-                .Where(
-                    x => x.o.CreatedAt >= monthStart &&
-                        x.o.CreatedAt <= monthEnd &&
-                        (x.o.StatusId == OrderStatus.Completed || x.o.StatusId == OrderStatus.Delivering))
-                .SumAsync(x => (x.oi.Price ?? 0) * (x.oi.Count ?? 0), cancellationToken);
-            revenueTrend.RetailRevenue.Add(monthRetail);
+            revenueTrend.ServiceRevenue.Add(monthlyWorkshop.GetValueOrDefault((month.Year, month.Month), 0m));
+            revenueTrend.RetailRevenue.Add(monthlyRetail.GetValueOrDefault((month.Year, month.Month), 0m));
         }
+
         var overdueCutoff = DateTimeOffset.UtcNow.AddHours(-48);
-        var overdueBookings = activeBookings.Where(b => b.Status == Domain.Enums.BookingServiceStatus.InProgress.ToString() && (b.ScheduledDate < overdueCutoff || (b.CreatedAt.HasValue && b.CreatedAt.Value < overdueCutoff))).ToList();
-        
-        var overdueVehicleIds = overdueBookings.Where(b => b.VehicleId.HasValue).Select(b => b.VehicleId!.Value).Distinct().ToList();
-        var vehicleOverdueDict = new Dictionary<int, string>();
-        if (overdueVehicleIds.Any())
-        {
-            var vList = await context.Vehicles
-                .Include(v => v.User)
-                .Include(v => v.Lead)
-                .Where(v => overdueVehicleIds.Contains(v.Id))
-                .Select(v => new { 
-                    v.Id, 
-                    CustomerName = v.User != null ? v.User.FullName : (v.Lead != null ? v.Lead.FullName : "-") 
+        var overdueBookings = await context.ServiceBookings
+            .AsNoTracking()
+            .Where(
+                b => b.Status == inProgressStatusStr &&
+                    (b.ScheduledDate < overdueCutoff || (b.CreatedAt.HasValue && b.CreatedAt.Value < overdueCutoff)))
+            .Select(
+                b => new
+                {
+                    b.Id,
+                    b.VehicleId,
+                    CustomerName = b.Customer != null ? b.Customer.FullName : null,
+                    b.ScheduledDate,
+                    b.EstimatedDurationMinutes
                 })
-                .ToListAsync(cancellationToken);
-            vehicleOverdueDict = vList.ToDictionary(x => x.Id, x => x.CustomerName);
-        }
-        
+            .ToListAsync(cancellationToken);
+
+        var overdueVehicleIds = overdueBookings
+            .Where(b => b.CustomerName == null && b.VehicleId.HasValue)
+            .Select(b => b.VehicleId!.Value)
+            .Distinct()
+            .ToList();
+        var vehicleOverdueDict = overdueVehicleIds.Count > 0
+            ? await context.Vehicles
+                .AsNoTracking()
+                .Where(v => overdueVehicleIds.Contains(v.Id))
+                .Select(
+                    v => new
+                    {
+                        v.Id,
+                        CustomerName = v.User != null ? v.User.FullName : (v.Lead != null ? v.Lead.FullName : "-")
+                    })
+                .ToDictionaryAsync(x => x.Id, x => x.CustomerName, cancellationToken)
+            : new Dictionary<int, string>();
+
         var overdueTickets = overdueBookings.Select(
             b => new OverdueTicketDto
             {
                 TicketId = b.Id,
-                CustomerName = b.Customer != null ? b.Customer.FullName : (b.VehicleId.HasValue && vehicleOverdueDict.TryGetValue(b.VehicleId.Value, out var cn) ? cn : "-"),
+                CustomerName = b.CustomerName ??
+                    (b.VehicleId.HasValue && vehicleOverdueDict.TryGetValue(b.VehicleId.Value, out var cn) ? cn : "-"),
                 ExpectedCompletionTime = b.ScheduledDate.AddMinutes(b.EstimatedDurationMinutes ?? 60),
                 Status = "Dang sua chua"
             })
             .ToList();
-            
+
         var activeRepairOrders = await context.MaintenanceHistory
-            .Where(m => m.TotalCost == 0)
+            .AsNoTracking()
+            .Where(m => m.TotalCost == 0 && !string.IsNullOrEmpty(m.PartsJson))
+            .Select(m => new { m.Id, m.PartsJson })
             .ToListAsync(cancellationToken);
 
         var partShortages = new List<PartShortageDto>();
-        foreach (var order in activeRepairOrders.Where(r => !string.IsNullOrEmpty(r.PartsJson)))
+        if (activeRepairOrders.Count > 0)
         {
-            try
+            var stockBySlug = await context.InventoryOnHands
+                .AsNoTracking()
+                .Where(h => h.ProductVariant != null && h.ProductVariant.UrlSlug != null)
+                .GroupBy(h => h.ProductVariant!.UrlSlug!)
+                .Select(g => new { UrlSlug = g.Key, Qty = g.Sum(h => h.StockQty) })
+                .ToListAsync(cancellationToken);
+
+            foreach (var order in activeRepairOrders)
             {
-                var partsData = JsonSerializer.Deserialize<PartsJsonDto>(order.PartsJson!);
-                if (partsData?.Parts == null)
-                    continue;
-                foreach (var part in partsData.Parts)
+                try
                 {
-                    if (string.IsNullOrWhiteSpace(part.Name))
+                    var partsData = JsonSerializer.Deserialize<PartsJsonDto>(order.PartsJson!);
+                    if (partsData?.Parts == null)
                         continue;
-                    var availQty = await context.InventoryOnHands
-                            .Where(
-                                h => h.ProductVariant != null &&
-                                        h.ProductVariant.UrlSlug != null &&
-                                        EF.Functions
-                                            .Like(h.ProductVariant.UrlSlug ?? string.Empty, "%" + part.Name + "%"))
-                            .SumAsync(h => (int?)h.StockQty, cancellationToken) ??
-                        0;
-                    if (availQty < part.Qty)
+                    foreach (var part in partsData.Parts)
                     {
-                        partShortages.Add(
-                            new PartShortageDto
-                            {
-                                TicketId = order.Id,
-                                PartName = part.Name,
-                                RequiredQuantity = part.Qty,
-                                AvailableQuantity = availQty
-                            });
+                        if (string.IsNullOrWhiteSpace(part.Name))
+                            continue;
+                        var availQty = stockBySlug
+                            .Where(s => s.UrlSlug.Contains(part.Name, StringComparison.OrdinalIgnoreCase))
+                            .Sum(s => s.Qty);
+                        if (availQty < part.Qty)
+                        {
+                            partShortages.Add(
+                                new PartShortageDto
+                                {
+                                    TicketId = order.Id,
+                                    PartName = part.Name,
+                                    RequiredQuantity = part.Qty,
+                                    AvailableQuantity = availQty
+                                });
+                        }
                     }
+                } catch
+                {
                 }
-            } catch
-            {
             }
         }
-        var paymentMethodGroups = workshopPayments
-    .GroupBy(p => string.IsNullOrEmpty(p.PaymentMethod) ? "Khac" : p.PaymentMethod)
-            .Select(g => new RevenueSourceDto { Source = g.Key, Amount = g.Sum(p => p.TotalAmount) })
-            .ToList();
+
         if (!paymentMethodGroups.Any())
         {
             paymentMethodGroups = new List<RevenueSourceDto> { new RevenueSourceDto { Source = "Khac", Amount = 0 } };
         }
         var repairOrderStatusCounts = new List<RepairOrderStatusCountDto>();
-        var pendingStatusStr = Domain.Enums.BookingServiceStatus.Pending.ToString();
-        var confirmedStatusStr = Domain.Enums.BookingServiceStatus.Confirmed.ToString();
-        var inProgressStatusStr = Domain.Enums.BookingServiceStatus.InProgress.ToString();
-        var completedStatusStr = Domain.Enums.BookingServiceStatus.Completed.ToString();
-        var cancelledStatusStr = Domain.Enums.BookingServiceStatus.Cancelled.ToString();
-        var noShowStatusStr = Domain.Enums.BookingServiceStatus.NoShow.ToString();
         
         int pendingBookingCount = serviceBookings.Count(b => b.Status == pendingStatusStr || b.Status == confirmedStatusStr);
         int inProgressBookingCount = serviceBookings.Count(b => b.Status == inProgressStatusStr);

@@ -43,7 +43,7 @@ public class OutputReadRepository(ApplicationDBContext context, ISievePaginator 
 
     private IQueryable<OutputEntity> GetBaseQueryable(DataFetchMode mode)
     {
-        var query = context.OutputOrders.IgnoreQueryFilters();
+        var query = context.OutputOrders.IgnoreQueryFilters().AsNoTracking();
         if (mode == DataFetchMode.ActiveOnly)
         {
             query = query.Where(x => x.DeletedAt == null);

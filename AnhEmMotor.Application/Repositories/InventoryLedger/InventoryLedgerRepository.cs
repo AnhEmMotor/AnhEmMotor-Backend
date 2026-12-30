@@ -25,13 +25,18 @@ namespace Infrastructure.Repositories.InventoryLedger
 
         public Task<List<Domain.Entities.InventoryLedger>> GetAllWithDetailsAsync(CancellationToken cancellationToken)
         {
+            return GetQueryableWithDetails().ToListAsync(cancellationToken);
+        }
+
+        public IQueryable<Domain.Entities.InventoryLedger> GetQueryableWithDetails()
+        {
             return context.InventoryLedgers
+                .AsNoTracking()
                 .Include(x => x.ProductVariant)
                 .ThenInclude(v => v!.Product)
                 .Include(x => x.ProductVariantColor)
                 .OrderByDescending(x => x.TransactionDate)
-                .ThenByDescending(x => x.Id)
-                .ToListAsync(cancellationToken);
+                .ThenByDescending(x => x.Id);
         }
     }
 }

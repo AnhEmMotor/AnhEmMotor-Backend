@@ -269,7 +269,6 @@ public class ApplicationDBContext : IdentityDbContext<ApplicationUser, Applicati
         modelBuilder.Entity<Invoice>().Property(i => i.InsuranceFee).HasPrecision(18, 2);
         modelBuilder.Entity<Invoice>().Property(i => i.TotalAmount).HasPrecision(18, 2);
         modelBuilder.Entity<SupplierFinance>().Property(e => e.CurrentDebt).HasPrecision(18, 2);
-        modelBuilder.Entity<SupplierFinance>().Property(sf => sf.CurrentDebt).HasPrecision(18, 2);
         modelBuilder.Entity<CurrentUnreconciledCod>().Property(e => e.Value).HasPrecision(18, 2);
         modelBuilder.Entity<ParcelDeliveryOrder>().Property(e => e.CodAmount).HasPrecision(18, 2);
         modelBuilder.Entity<ParcelDeliveryOrder>().Property(e => e.ShippingCost).HasPrecision(18, 2);
@@ -449,8 +448,10 @@ public class ApplicationDBContext : IdentityDbContext<ApplicationUser, Applicati
             .WithMany(pv => pv.ProductVariantColors)
             .HasForeignKey(pvc => pvc.ProductVariantId)
             .OnDelete(DeleteBehavior.Cascade);
-        modelBuilder.Entity<ProductTechnology>().HasKey(pt => new { pt.ProductId, pt.TechnologyId });
         modelBuilder.Entity<ProductTechnology>().HasKey(pt => pt.Id);
+        modelBuilder.Entity<ProductTechnology>()
+            .HasIndex(pt => new { pt.ProductId, pt.TechnologyId })
+            .IsUnique();
         modelBuilder.Entity<ProductStatus>().HasKey(ps => ps.Key);
         modelBuilder.Entity<ProductStatus>()
             .HasData(new ProductStatus { Key = "for-sale" }, new ProductStatus { Key = "out-of-business" });
@@ -746,6 +747,22 @@ public class ApplicationDBContext : IdentityDbContext<ApplicationUser, Applicati
             .WithMany(s => s.Messages)
             .HasForeignKey(m => m.SessionId)
             .OnDelete(DeleteBehavior.Cascade);
+        // Performance indexes for soft-delete, reporting, and high-traffic lookups
+        modelBuilder.Entity<Output>().HasIndex(o => new { o.DeletedAt, o.CreatedAt });
+        modelBuilder.Entity<InventoryLedger>().HasIndex(l => new { l.TransactionDate, l.Id });
+        modelBuilder.Entity<InventoryLedger>().HasIndex(l => new { l.ProductVariantId, l.ProductVariantColorId, l.Id });
+        modelBuilder.Entity<MaintenanceHistory>().HasIndex(m => new { m.DeletedAt, m.CreatedAt, m.TotalCost });
+        modelBuilder.Entity<ServiceBooking>().HasIndex(b => new { b.DeletedAt, b.Status, b.CreatedAt });
+        modelBuilder.Entity<ServiceBooking>().HasIndex(b => new { b.DeletedAt, b.Status, b.ScheduledDate });
+        modelBuilder.Entity<WorkshopPayment>().HasIndex(w => new { w.DeletedAt, w.CreatedAt });
+        modelBuilder.Entity<WarrantyClaim>().HasIndex(w => new { w.DeletedAt, w.CreatedAt });
+        modelBuilder.Entity<WarrantyClaim>().HasIndex(w => new { w.DeletedAt, w.Status });
+        modelBuilder.Entity<Vehicle>().HasIndex(v => new { v.DeletedAt, v.PurchaseDate });
+        modelBuilder.Entity<Vehicle>().HasIndex(v => v.LicensePlate);
+        modelBuilder.Entity<Vehicle>().HasIndex(v => v.VinNumber);
+        modelBuilder.Entity<ProductVariant>().HasIndex(pv => pv.UrlSlug);
+        modelBuilder.Entity<ProductVariant>().HasIndex(pv => pv.SKU);
+        modelBuilder.Entity<CustomerFeedback>().HasIndex(f => new { f.DeletedAt, f.CreatedAt });
         foreach (var entityType in modelBuilder.Model.GetEntityTypes())
         {
             if (typeof(BaseEntity).IsAssignableFrom(entityType.ClrType))
