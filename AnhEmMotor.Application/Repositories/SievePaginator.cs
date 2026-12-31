@@ -22,7 +22,7 @@ namespace Infrastructure.Repositories
             {
                 SieveHelper.ApplyDefaultSorting(sieveModel, defaultSortMode.Value);
             }
-            var noTrackingQuery = query.AsNoTracking();
+            var noTrackingQuery = query.AsNoTrackingWithIdentityResolution();
             var totalCount = await sieveProcessor
                 .Apply(sieveModel, noTrackingQuery, applyPagination: false)
                 .CountAsync(cancellationToken)

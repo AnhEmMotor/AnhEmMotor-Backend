@@ -582,6 +582,11 @@ public class ApplicationDBContext : IdentityDbContext<ApplicationUser, Applicati
             .WithMany()
             .HasForeignKey(oi => oi.ProductVariantColorId)
             .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<PurchaseRequest>()
+            .Property(p => p.Status)
+            .HasConversion(
+                v => ConvertPurchaseRequestStatusToDb(v),
+                v => ConvertPurchaseRequestStatusFromDb(v));
         modelBuilder.Entity<PurchaseRequestItem>()
             .HasOne(oi => oi.PurchaseRequest)
             .WithMany(q => q.PurchaseRequestItems)
@@ -877,6 +882,30 @@ public class ApplicationDBContext : IdentityDbContext<ApplicationUser, Applicati
             DataFetchMode.DeletedOnly => DeletedOnly<T>(),
             DataFetchMode.All => All<T>(),
             _ => Set<T>()
+        };
+    }
+
+    private static string ConvertPurchaseRequestStatusToDb(short status) => status switch
+    {
+        0 => "draft",
+        1 => "sent",
+        2 => "approve",
+        3 => "reject",
+        _ => status.ToString()
+    };
+
+    private static short ConvertPurchaseRequestStatusFromDb(string? status)
+    {
+        if (string.IsNullOrWhiteSpace(status)) return 0;
+        return status.Trim().ToLowerInvariant() switch
+        {
+            "draft" => 0,
+            "sent" => 1,
+            "approve" => 2,
+            "approved" => 2,
+            "reject" => 3,
+            "rejected" => 3,
+            _ => short.TryParse(status, out short parsed) ? parsed : (short)0
         };
     }
 }
